@@ -21,6 +21,7 @@ src/
 │  └─ (app)/             páginas internas com o App Shell (/dashboard, /settings…)
 │     └─ design-system/  vitrine do Design System (só em desenvolvimento)
 ├─ features/             módulos de domínio (ver src/features/README.md)
+│  └─ dashboard/         motor financeiro e dados demonstrativos do dashboard (Fase 3, ADR-011)
 ├─ components/
 │  ├─ ui/                primitivos de UI (shadcn/ui + Radix, personalizados)
 │  ├─ brand/             logo e elementos de marca
@@ -28,10 +29,10 @@ src/
 │  ├─ finance/           Money, FlowIndicator, SummaryCard, ProgressBar, ocultação de valores
 │  ├─ feedback/          estados vazio, carregando, erro e "em desenvolvimento"
 │  └─ preferences/       script do <head>, sincronização, hooks e controles de tema
-├─ lib/                  utilitários transversais (formatação, progresso, preferências)
+├─ lib/                  utilitários transversais (formatação, dinheiro, datas, progresso, preferências)
 └─ config/               configuração estática (site, navegação, preferências)
 tests/
-├─ unit/                 Vitest (funções puras, ambiente Node)
+├─ unit/                 Vitest (funções puras, ambiente Node; dashboard/ para o motor financeiro)
 └─ browser/              Playwright (validação de navegador)
 docs/                    documentação do produto e da engenharia
 ```
@@ -137,6 +138,91 @@ app  ──►  features  ──►  components · lib · config
   - A configuração do Vitest é `vitest.config.mts`: o projeto não usa `"type": "module"`, e um `.ts` com ESM era carregado como CommonJS.
   - `npm run check` passa a incluir `npm run test`. O `test:browser` fica fora do `check`, porque faz build e sobe servidores.
 - **Consequências:** `test-results/` e `playwright-report/` ficam fora do Git, do Prettier e do ESLint. No Windows, rode o Vitest a partir de um caminho com a letra do drive em maiúscula (`C:\…`): com `c:\…`, o Vitest 4 carrega dois módulos do runner e falha com "Vitest failed to find the current suite".
+
+### ADR-011 — Fronteira de dados do dashboard e fonte demonstrativa
+
+- **Status:** aceito (Fase 3, etapa 03-A)
+- **Contexto:** o dashboard da Fase 3 usa só dados fictícios, mas a Fase 4 traz o banco e a Fase 5, a sessão. Trocar a fonte não pode exigir reconstruir os componentes. Ao mesmo tempo, o escopo veta ORM, repositórios genéricos e abstrações antecipadas.
+- **Decisão:**
+  - O módulo `src/features/dashboard/` tem três camadas, numa direção só: **obtenção** (`queries/get-dashboard-data.ts`) → **cálculo** (`lib/` e `selectors/`, funções puras) → **DTO** (`DashboardData`, em `types/dashboard.ts`). Os componentes (etapa 03-B) só recebem o DTO, que tem apenas centavos inteiros, datas de calendário, nomes e status, e é serializável.
+  - O contrato entre a fonte e o cálculo é o `FinanceDataset` (`types/finance.ts`): contas, cartões, categorias, lançamentos, compromissos, metas, a data de referência (`asOf`), o início do histórico e o intervalo navegável (`coverage`).
+  - `getDashboardData` é o **único** ponto que sabe de onde os dados vêm. Ele usa `import "server-only"` e `React.cache` (guias "Data Access Layer" e "Reusing data with React.cache" do Next 16.4). Na Fase 4, ele passa a montar o `FinanceDataset` com o Prisma, filtrado pelo `userId` da sessão, e nada abaixo dele muda. Não há interface de repositório nem injeção de dependência: a troca é editar uma função.
+  - **Dados demonstrativos isolados em `demo/`:**
+    - `config.ts` é o único lugar com a data de referência fixa (26/11/2026) e o intervalo navegável da demo (dez/2025 a dez/2026);
+    - `scenario.ts` traz as tabelas explícitas do cenário, sem aleatoriedade;
+    - `build-demo-dataset.ts` é o gerador, uma função pura.
+  - As regras de negócio não importam `demo/`: recebem a data e o intervalo pelo `FinanceDataset`. Os testes rodam as mesmas regras com outras datas e outros intervalos.
+  - O intervalo navegável é uma propriedade da fonte de dados, não uma limitação da aplicação. As funções de período (`lib/period.ts`) aceitam qualquer intervalo.
+  - O período vem da URL (`?period=AAAA-MM`). Ele é validado por uma função pura e estrita: valor ausente, inválido, repetido ou fora do intervalo cai no mês da data de referência, sem erro e sem redirecionamento. O Zod ainda não está instalado. Quando for (Fase 6), esta validação pode migrar para ele.
+- **Consequências:**
+  - O `index.ts` da feature exporta uma função `server-only`, então Client Components só podem importar tipos dele.
+  - O Vitest não consegue importar o módulo da query (o `server-only` é resolvido pelo compilador do Next). Por isso a query é só uma composição, e a lógica dela (`resolveDashboardPeriod` + `buildDashboard`) é testada diretamente.
+  - O DTO leva os valores ao cliente; a ocultação continua sendo só visual (ADR-008).
+  - Com a data fixa, os status de vencimento da demo ficam congelados. Isso acaba na Fase 4, quando "hoje" vier do relógio e do fuso do usuário (America/Sao_Paulo).
+  - Quando contas, transações e cartões ganharem features próprias (Fases 6 e 7), os tipos de `types/finance.ts` migram para elas.
+
+### ADR-012 — Critério temporal e regras de cálculo do dashboard
+
+- **Status:** aceito (Fase 3, etapa 03-A)
+- **Contexto:** o dashboard precisa separar saldo, resultado do mês, patrimônio líquido e compromissos futuros, e também realizado de previsto, sem contar nada duas vezes. Além disso, cards, gráficos e listas precisam mostrar números coerentes entre si.
+- **Decisão:**
+
+| Conceito                      | Regra                                                                                                                                                                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Datas                         | Datas de calendário `AAAA-MM-DD`, sem hora e sem fuso (`src/lib/dates.ts`, só aritmética inteira). O período é o mês do calendário                                                                                             |
+| Data de corte                 | Mês passado → último dia. Mês atual → data de referência. Mês futuro → data de referência (nada realizado). Todas as seções usam a mesma data de corte                                                                         |
+| Realizado                     | Lançamentos com data entre o início do mês (ou do histórico) e a data de corte                                                                                                                                                 |
+| Receitas e despesas           | `income` e `expense`. A compra no cartão é despesa **na data da compra**, não no pagamento da fatura                                                                                                                           |
+| Transferência                 | Entre contas próprias. Não é receita nem despesa e não muda o saldo consolidado                                                                                                                                                |
+| Pagamento de fatura           | Transferência da conta para o cartão. Reduz o saldo da conta e a dívida do cartão, mas **não** é despesa                                                                                                                       |
+| Saldo consolidado             | Soma dos saldos das contas no corte (valor acumulado). Os saldos iniciais valem para a véspera do histórico                                                                                                                    |
+| Variação do saldo             | Saldo no corte − saldo no fim do mês anterior. Nula no mês futuro                                                                                                                                                              |
+| Resultado do mês              | Receitas realizadas − despesas realizadas (fluxo, não saldo)                                                                                                                                                                   |
+| Patrimônio líquido            | Saldos das contas − dívida dos cartões (faturas abertas e fechadas não pagas). Não inclui compromissos futuros nem investimentos (Fase 12)                                                                                     |
+| Previsto do mês               | Compromissos que vencem no mês e continuam pendentes no corte. Um compromisso só é quitado quando o lançamento ligado a ele tem data até o corte. O previsto nunca entra no realizado                                          |
+| Próximos vencimentos          | Compromissos pendentes e faturas com valor em aberto (inclusive a aberta, com o valor parcial), até o fim do mês ou até 30 dias depois do corte, o que vier depois. Vencidos entram sempre. Ordem: vencimento, maior valor, id |
+| Status de vencimento          | Vencido (antes do corte), vence hoje, em breve (até 7 dias) e previsto                                                                                                                                                         |
+| Próxima fatura                | A fatura com valor em aberto de vencimento mais próximo, entre todos os cartões. É a mesma que aparece na lista de vencimentos                                                                                                 |
+| Comparação com o mês anterior | Mês atual: do dia 1 ao dia do corte, contra o mesmo intervalo do mês anterior (limitado ao fim dele). Mês passado: mês inteiro contra mês inteiro. Anterior zero → "sem base". Antes do histórico ou mês futuro → indisponível |
+| Despesas por categoria        | Maior valor primeiro, depois o nome. Com mais de 6 categorias, as 5 maiores aparecem e o resto vira "Outros". Os percentuais usam o método do maior resto e somam 100                                                          |
+| Fluxo financeiro              | Os 6 meses que terminam no selecionado, cada um com a própria data de corte. Meses antes do histórico têm status "sem histórico", nunca zero                                                                                   |
+| Transações recentes           | As 6 mais recentes do mês até o corte (data decrescente, depois id), incluindo transferências e pagamentos de fatura como movimentos                                                                                           |
+| Segurança numérica            | Valores de lançamento são inteiros > 0 (o sentido vem do tipo). Somas e percentuais usam BigInt (`src/lib/money.ts`). Um resultado fora de ±(2^53 − 1) lança `RangeError` em vez de mostrar um número errado                   |
+
+- **Identidades cobertas por teste, em todos os meses da demo:**
+  - variação do saldo = receitas − despesas pagas pela conta − pagamentos de fatura;
+  - variação do patrimônio líquido = resultado do mês;
+  - soma das contas = saldo consolidado;
+  - patrimônio = saldo − limite utilizado dos cartões;
+  - despesas do card = total da rosca = barra do mês no gráfico de fluxo;
+  - a próxima fatura tem o mesmo valor no card, na lista e no cartão;
+  - o previsto do mês está todo na lista de vencimentos.
+- **Consequências:**
+  - Um mês pode ter resultado positivo e saldo em queda (ex.: a fatura de uma compra grande feita no mês anterior). Por isso a interface precisa rotular saldo e resultado de forma distinta.
+  - Previsões só cobrem compromissos agendados; gastos variáveis do mês futuro não são estimados.
+  - O "Outros" de categorias pode mudar de composição entre meses.
+
+### ADR-013 — Regra provisória de faturas de cartão (revisar na Fase 7)
+
+- **Status:** **provisório** (Fase 3, etapa 03-A). Será substituído na Fase 7, junto com o módulo de cartões e o parcelamento.
+- **Contexto:** o dashboard precisa da próxima fatura, do limite utilizado e do patrimônio líquido antes de existir o módulo de cartões.
+- **Decisão (`src/features/dashboard/lib/invoices.ts`):**
+  - As faturas **não são armazenadas**: são calculadas a partir das compras no cartão. Na demo, os pagamentos de fatura são gerados com exatamente o total calculado pelo mesmo código.
+  - A fatura é identificada pelo mês de fechamento. Fechamento e vencimento usam o dia configurado no cartão, limitado ao fim do mês (fechamento no dia 31 → 28/02).
+  - A fatura inclui as compras do fechamento anterior até a **véspera** do fechamento. A compra feita no dia do fechamento vai para a fatura seguinte.
+  - O vencimento cai no mesmo mês do fechamento quando o dia de vencimento vem depois do dia de fechamento; senão, no mês seguinte.
+  - Status numa data: **aberta** (antes do fechamento), **paga** (nada em aberto), **vencida** (depois do vencimento) ou **fechada** (aguardando pagamento).
+  - O pagamento se liga à fatura pelo cartão e pelo vencimento (`invoiceDueDate`). Pagamento parcial deixa o restante em aberto. Pagamento a mais não vira crédito.
+  - Fatura sem compras conta como paga depois de fechada. Os cartões começam o histórico sem saldo devedor.
+- **A revisar na Fase 7:**
+  - parcelamento e a distribuição do resto em centavos (ADR-002);
+  - rotativo, juros e pagamento mínimo;
+  - crédito por pagamento a mais e estornos;
+  - fechamento e vencimento em dias não úteis;
+  - "melhor dia de compra" variável por emissor;
+  - faturas persistidas em vez de calculadas;
+  - cartões adicionais e limite compartilhado;
+  - saldo devedor existente ao cadastrar o cartão.
 
 ## Segurança (diretrizes)
 

@@ -2,13 +2,13 @@
 
 Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 
-**Situação atual:** Fase 2 — Design System concluída (v0.2.0, 2026-11-26). Próxima: Fase 3 — Dashboard visual.
+**Situação atual:** Fase 3 — Dashboard financeiro em andamento. A etapa 03-A (motor financeiro e dados demonstrativos) está concluída e em revisão. Próxima: 03-B.
 
 | #   | Fase                          | Status | Entregas principais                                                                                 |
 | --- | ----------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
 | 1   | Fundação do projeto           | ✅     | Next.js, TypeScript strict, Tailwind, ESLint/Prettier, arquitetura, documentação, página temporária |
 | 2   | Design System                 | ✅     | shadcn/ui, componentes base, temas, App Shell, componentes financeiros, Vitest, Playwright          |
-| 3   | Dashboard visual              | ⏳     | Layout autenticado (mock), Recharts, cards de resumo com dados fictícios                            |
+| 3   | Dashboard financeiro          | 🚧     | `/dashboard` com dados demonstrativos: filtro de período, indicadores, gráficos, vencimentos, metas |
 | 4   | Banco de dados                | ⏳     | MySQL, Prisma (estável), schema inicial em centavos, seeds fictícios                                |
 | 5   | Autenticação                  | ⏳     | Auth.js, sessão, proteção de rotas, isolamento por `userId`                                         |
 | 6   | Contas e transações           | ⏳     | CRUD de contas, receitas, despesas, transferências, categorias, Zod                                 |
@@ -20,6 +20,17 @@ Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 | 12  | Investimentos                 | ⏳     | Reservas e carteira consolidada                                                                     |
 | 13  | Qualidade e segurança         | ⏳     | Playwright E2E, cobertura, headers de segurança, auditoria                                          |
 | 14  | Deploy e lançamento           | ⏳     | CI/CD, ambiente de produção, monitoramento                                                          |
+
+## Fase 3 — Dashboard financeiro
+
+Substitui o estado "em desenvolvimento" de `/dashboard` por um dashboard completo, só com dados fictícios. Ficam de fora: banco de dados, autenticação (inclusive simulada: o App Shell da Fase 2 já é o layout interno), CRUD e integrações bancárias. A fase é entregue em quatro etapas, cada uma aprovada antes da seguinte.
+
+| Etapa | Status          | Entregas                                                                                                                                                                                                                                   |
+| ----- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 03-A  | ✅ (em revisão) | Motor financeiro e dados demonstrativos: tipos, cenário fictício determinístico, `money.ts` e `dates.ts`, regras puras (saldos, receitas, despesas, faturas, compromissos), seletores, fronteira de dados, testes unitários, ADR-011 a 013 |
+| 03-B  | ⏳              | Interface e filtros: cabeçalho com seletor de mês, os 4 indicadores, transações recentes, próximos vencimentos, contas, cartões e metas                                                                                                    |
+| 03-C  | ⏳              | Gráficos e privacidade visual: Recharts, fluxo financeiro (barras) e despesas por categoria (rosca), tokens de gráfico, alternativas textuais e ocultação de valores                                                                       |
+| 03-D  | ⏳              | Testes de navegador, documentação final e versão 0.3.0                                                                                                                                                                                     |
 
 ## Definição de pronto (todas as fases)
 

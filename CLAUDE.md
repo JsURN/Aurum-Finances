@@ -47,7 +47,7 @@ Antes de dar uma fase como concluída, `npm run check` e `npm run build` precisa
 O projeto é orientado a funcionalidades. Os detalhes e os ADRs estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - `src/app/`: rotas, layouts e composição, sem regra de negócio.
-- `src/features/<domínio>/`: components, actions, queries, schemas, lib e `index.ts` público.
+- `src/features/<domínio>/`: components, actions, queries, schemas, types, lib, selectors, demo (só enquanto não há banco) e `index.ts` público.
 - `src/components/`: UI compartilhada (`ui/` para primitivos, `brand/` para a marca).
 - `src/lib/`: utilitários transversais puros.
 - `src/config/`: configuração estática do site.
@@ -67,7 +67,8 @@ Direção das importações: `app → features → components / lib / config`. U
 
 ### Dados financeiros
 
-- **Dinheiro nunca é ponto flutuante.** Valores são **inteiros em centavos** (`amountCents`), tanto no banco quanto no código (ADR-002). Formate com `formatCurrencyFromCents` (`src/lib/format.ts`).
+- **Dinheiro nunca é ponto flutuante.** Valores são **inteiros em centavos** (`amountCents`), tanto no banco quanto no código (ADR-002). Some e subtraia com `src/lib/money.ts` (BigInt, `RangeError` em overflow) e formate com `formatCurrencyFromCents` (`src/lib/format.ts`).
+- **Datas de lançamento são datas de calendário sem fuso** (`AAAA-MM-DD`, `src/lib/dates.ts`), nunca `Date`. Regras que dependem de "hoje" recebem a data como parâmetro (ADR-011, ADR-012).
 - **Sem dupla contagem.** A compra no cartão é a despesa e o pagamento da fatura é uma transferência, não uma nova despesa. Parcelas e recorrências geram lançamentos derivados de uma origem única. Transferências entre contas próprias não são receita nem despesa.
 - **Isolamento entre usuários.** Toda query e toda mutação filtra pelo `userId` obtido da sessão no servidor, nunca de um parâmetro vindo do cliente.
 - Nunca exponha credenciais ou dados financeiros reais. Use apenas dados fictícios em exemplos, seeds e testes. O `.env` nunca é versionado, e o `.env.example` só tem placeholders.

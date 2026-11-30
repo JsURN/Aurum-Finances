@@ -1,0 +1,36 @@
+/*
+ * API pública da feature dashboard. `getDashboardData` é server-only: Client
+ * Components devem importar apenas tipos daqui.
+ */
+
+export { getDashboardData } from "./queries/get-dashboard-data";
+export type {
+  AccountPosition,
+  BalanceSummary,
+  CardPosition,
+  CashFlow,
+  CashFlowMonth,
+  CategoryBreakdown,
+  CategorySlice,
+  DashboardData,
+  DashboardPeriod,
+  DashboardSummary,
+  DueStatus,
+  ExpenseSummary,
+  FlowSummary,
+  GoalPosition,
+  InvoiceStatus,
+  InvoiceSummary,
+  MonthComparison,
+  MovementFlow,
+  NetWorthSummary,
+  PeriodNavigation,
+  PeriodStatus,
+  Position,
+  RecentTransaction,
+  RecentTransactions,
+  Upcoming,
+  UpcomingCommitment,
+  UpcomingInvoice,
+  UpcomingItem,
+} from "./types/dashboard";

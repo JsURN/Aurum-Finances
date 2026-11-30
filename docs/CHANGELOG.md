@@ -6,6 +6,32 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+Fase 3 — Dashboard financeiro, etapa 03-A (motor financeiro e dados demonstrativos). Ainda não há mudança visual: `/dashboard` continua "em desenvolvimento" até a etapa 03-B.
+
+### Adicionado
+
+- Módulo `src/features/dashboard/`, com a fronteira entre obtenção de dados, cálculo e apresentação (ADR-011):
+  - modelo dos dados de origem (`FinanceDataset`) e DTO serializável para os componentes (`DashboardData`);
+  - fronteira de obtenção `getDashboardData` (`server-only`, `React.cache`), o único ponto que a Fase 4 troca pelo banco;
+  - regras puras de período, livro-razão (saldos, receitas, despesas, dívida dos cartões, patrimônio líquido), faturas e compromissos;
+  - seletores dos indicadores, do fluxo de seis meses, das despesas por categoria, das transações recentes, dos próximos vencimentos e da posição de contas, cartões e metas.
+- Cenário demonstrativo determinístico de dezembro/2025 a dezembro/2026, só com nomes fictícios. São 360 lançamentos e 90 compromissos, gerados por tabelas explícitas. A data de referência (26/11/2026) e o intervalo navegável ficam numa configuração exclusiva da demonstração (`demo/config.ts`).
+- `src/lib/money.ts`: soma, adição e subtração em centavos com BigInt e `RangeError` fora do intervalo seguro, percentuais pelo método do maior resto e variação percentual.
+- `src/lib/dates.ts`: datas de calendário e meses sem fuso, com aritmética só de inteiros (virada de mês e de ano, anos bissextos, dia 31 limitado ao fim do mês).
+- ADR-011 (fronteira de dados e fonte demonstrativa), ADR-012 (critério temporal e regras de cálculo) e ADR-013 (regra provisória de faturas, a revisar na Fase 7).
+- 288 testes unitários novos, entre eles as verificações cruzadas entre indicadores nos 13 meses da demonstração.
+
+### Alterado
+
+- ROADMAP: a Fase 3 passa a descrever o escopo real (dashboard financeiro, sem autenticação simulada) e é dividida nas etapas 03-A a 03-D.
+- `src/features/README.md`, `docs/ARCHITECTURE.md` e `CLAUDE.md`: estrutura da feature do dashboard e uso de `money.ts` e `dates.ts`.
+
+### Verificado
+
+- `npm run check` (typecheck, lint, format:check e 400 testes unitários) e `npm run build` aprovados.
+- 46 testes de navegador da Fase 2 aprovados, sem regressão.
+- Mutações propositais nas regras (pagamento de fatura contado como despesa, ciclo de fatura incluindo o dia do fechamento) derrubam os testes. Os arquivos foram restaurados em seguida.
+
 ## [0.2.0] — 2026-11-26
 
 Fase 2 — Design System concluída.

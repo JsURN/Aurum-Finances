@@ -85,34 +85,38 @@ export function RecentTransactionsList({
             const Icon = style.icon;
             const account = describeTransactionAccount(transaction);
             return (
-              <li key={transaction.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+              <li
+                key={transaction.id}
+                className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
+              >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full border",
+                    "mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full border",
                     style.ring,
                   )}
                 >
                   <Icon className="size-4" />
                 </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="min-w-0 truncate text-sm font-medium">
-                      {transaction.description}
-                    </span>
-                    <span className="shrink-0 text-sm font-semibold">
-                      <TransactionAmount transaction={transaction} />
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
+                {/* Grade: descrição à esquerda (quebra se for longa), valor sempre à direita. */}
+                <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
+                  <span className="text-sm font-medium break-words">{transaction.description}</span>
+                  <span className="text-right text-sm font-semibold">
+                    <TransactionAmount transaction={transaction} />
+                  </span>
+                  <p className="col-span-2 text-sm text-muted-foreground">
                     <span className="font-medium text-foreground/80">
                       {TRANSACTION_KIND_LABELS[transaction.kind]}
                     </span>
                     {transaction.categoryName ? <> · {transaction.categoryName}</> : null} ·{" "}
-                    <time dateTime={transaction.date}>{formatDate(transaction.date)}</time>
+                    <time dateTime={transaction.date} className="whitespace-nowrap">
+                      {formatDate(transaction.date)}
+                    </time>
                   </p>
                   {account ? (
-                    <p className="truncate text-xs text-muted-foreground">{account}</p>
+                    <p className="col-span-2 text-sm break-words text-muted-foreground">
+                      {account}
+                    </p>
                   ) : null}
                 </div>
               </li>

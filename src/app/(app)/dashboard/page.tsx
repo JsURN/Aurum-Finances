@@ -14,16 +14,17 @@ export const metadata: Metadata = { title: "Visão geral" };
  */
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
-    <>
+    // Cabeçalho e período mais próximos que o espaçamento padrão do shell (ADR-015).
+    <div className="flex flex-col gap-4 sm:gap-5">
       <PageHeader
         title="Visão geral"
-        description="Seu mês em um só lugar: saldos, receitas e despesas, vencimentos, cartões e metas."
+        description="Saldos, fluxo do mês, vencimentos, cartões e metas em um só lugar."
       />
       <Suspense fallback={<DashboardSkeleton />}>
         {searchParams.then(({ period }) => (
           <DashboardView requestedPeriod={period} />
         ))}
       </Suspense>
-    </>
+    </div>
   );
 }

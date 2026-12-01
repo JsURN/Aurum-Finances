@@ -16,6 +16,9 @@ import { ComparisonLine } from "./comparison-line";
  * isso em vez de mostrar um "R$ 0,00" que pareceria um resultado.
  */
 
+/** Um pouco mais justo que o padrão: os quatro cards dividem a primeira tela (ADR-015). */
+const CARD_CLASS = "gap-2 p-4 sm:p-5";
+
 type SummaryIndicatorsProps = {
   summary: DashboardSummary;
   period: DashboardPeriod;
@@ -42,14 +45,15 @@ function ForecastLine({
           ? "Previsto a receber"
           : "Previsto a pagar";
     return (
-      <p className="text-xs">
-        {label}: <Money cents={summary.forecastCents} className="font-medium text-foreground" />
+      <p className="text-sm leading-snug">
+        {label}:{" "}
+        <Money cents={summary.forecastCents} className="inline-block font-medium text-foreground" />
       </p>
     );
   }
   if (period.status === "past") return null;
   return (
-    <p className="text-xs">
+    <p className="text-sm leading-snug">
       {income ? "Nenhuma receita prevista pendente" : "Nenhuma conta prevista pendente"}
     </p>
   );
@@ -63,7 +67,7 @@ function NothingRealized({
   period: DashboardPeriod;
 }) {
   return (
-    <p className="text-xs">
+    <p className="text-sm leading-snug">
       {flow === "income" ? "Nenhuma receita realizada" : "Nenhuma despesa realizada"} em{" "}
       {formatMonthYear(period.value)}
     </p>
@@ -75,19 +79,24 @@ export function SummaryIndicators({ summary, period }: SummaryIndicatorsProps) {
   const { balance, income, expenses, nextInvoice } = summary;
 
   return (
-    <section aria-labelledby="indicators-heading" className="flex flex-col gap-4">
+    <section aria-labelledby="indicators-heading">
       <h2 id="indicators-heading" className="sr-only">
         Indicadores de {formatMonthYear(period.value)}
       </h2>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard label="Saldo consolidado" cents={balance.cents} icon={WalletIcon}>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-xs">
+      <div className="grid gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-4">
+        <SummaryCard
+          label="Saldo consolidado"
+          cents={balance.cents}
+          icon={WalletIcon}
+          className={CARD_CLASS}
+        >
+          <div className="flex flex-col gap-1">
+            <p className="text-sm leading-snug">
               {balance.accountCount === 1 ? "1 conta" : `${balance.accountCount} contas`}, em{" "}
               <time dateTime={balance.date}>{formatDate(balance.date)}</time>
             </p>
             {balance.variation ? (
-              <p className="text-xs">
+              <p className="text-sm leading-snug">
                 <Money
                   cents={balance.variation.cents}
                   signDisplay="always"
@@ -106,7 +115,7 @@ export function SummaryIndicators({ summary, period }: SummaryIndicatorsProps) {
                 </time>
               </p>
             ) : (
-              <p className="text-xs">Saldo atual: o mês ainda não começou</p>
+              <p className="text-sm leading-snug">Saldo atual: o mês ainda não começou</p>
             )}
           </div>
         </SummaryCard>
@@ -117,8 +126,9 @@ export function SummaryIndicators({ summary, period }: SummaryIndicatorsProps) {
           emptyText="Nada realizado"
           tone="income"
           icon={ArrowUpRightIcon}
+          className={CARD_CLASS}
         >
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             {!future && income.realizedCents === 0 ? (
               <NothingRealized flow="income" period={period} />
             ) : null}
@@ -133,13 +143,14 @@ export function SummaryIndicators({ summary, period }: SummaryIndicatorsProps) {
           emptyText="Nada realizado"
           tone="expense"
           icon={ArrowDownRightIcon}
+          className={CARD_CLASS}
         >
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             {!future && expenses.realizedCents === 0 ? (
               <NothingRealized flow="expense" period={period} />
             ) : null}
             {expenses.realizedCents > 0 ? (
-              <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-xs">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-sm leading-snug">
                 <dt>Na conta</dt>
                 <dd className="text-right">
                   <Money cents={expenses.paidByAccountCents} className="text-foreground" />
@@ -160,16 +171,17 @@ export function SummaryIndicators({ summary, period }: SummaryIndicatorsProps) {
           cents={nextInvoice ? nextInvoice.remainingCents : null}
           emptyText="Nenhuma em aberto"
           icon={CreditCardIcon}
+          className={CARD_CLASS}
         >
           {nextInvoice ? (
-            <div className="flex flex-col gap-1.5">
-              <p className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex flex-col gap-1">
+              <p className="flex flex-wrap items-center gap-2 text-sm leading-snug">
                 <span className="font-medium text-foreground">{nextInvoice.cardName}</span>
                 <Badge variant={nextInvoice.status === "overdue" ? "danger" : "outline"}>
                   {INVOICE_STATUS_LABELS[nextInvoice.status]}
                 </Badge>
               </p>
-              <p className="flex flex-wrap gap-x-1.5 text-xs">
+              <p className="flex flex-wrap gap-x-1.5 text-sm leading-snug">
                 {nextInvoice.status === "open" ? (
                   <span className="whitespace-nowrap">
                     Fecha em{" "}
@@ -185,11 +197,11 @@ export function SummaryIndicators({ summary, period }: SummaryIndicatorsProps) {
                 </span>
               </p>
               {nextInvoice.status === "open" ? (
-                <p className="text-xs">Valor parcial: a fatura ainda recebe compras</p>
+                <p className="text-sm leading-snug">Valor parcial: a fatura ainda recebe compras</p>
               ) : null}
             </div>
           ) : (
-            <p className="text-xs">Nenhum cartão tem fatura a pagar</p>
+            <p className="text-sm leading-snug">Nenhum cartão tem fatura a pagar</p>
           )}
         </SummaryCard>
       </div>

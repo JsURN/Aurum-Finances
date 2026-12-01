@@ -23,8 +23,9 @@ O Aurum Finances é uma aplicação full stack de gestão financeira pessoal, co
 | Lucide       | `lucide-react` 1.80.0                | Única biblioteca de ícones                                                |
 | Vitest       | 4.1.x                                | **Não atualizar para 5.x**: exige Node >= 22.12 (ADR-010)                 |
 | Playwright   | 1.65.x (só Chromium)                 | Validação de navegador em `tests/browser/`                                |
+| Recharts     | 3.10.1 (+ `react-is` 19.3.0)         | Gráficos do dashboard. Cores só pelos tokens `--chart-*` (ADR-015)        |
 
-Ainda não instalados (cada um entra na sua fase): Recharts, Prisma + MySQL, Auth.js e Zod. Pacotes que estão em pré-release na tag `latest` (Prisma 8 RC, Auth.js v5 beta) exigem decisão registrada em ADR antes de serem instalados.
+Ainda não instalados (cada um entra na sua fase): Prisma + MySQL, Auth.js e Zod. Pacotes que estão em pré-release na tag `latest` (Prisma 8 RC, Auth.js v5 beta) exigem decisão registrada em ADR antes de serem instalados.
 
 ## Comandos
 

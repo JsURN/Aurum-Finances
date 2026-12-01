@@ -84,6 +84,25 @@ export function formatCurrencyFromCents(cents: number, options?: CurrencyFormatO
     .join("");
 }
 
+const compactCurrencyFormatter = new Intl.NumberFormat(siteConfig.locale, {
+  style: "currency",
+  currency: siteConfig.currency,
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/**
+ * Valor compacto para eixos de gráfico ("R$ 5 mil", "R$ 1,5 mi"). Só para rótulos
+ * de escala: o valor exato aparece sempre no tooltip e na tabela.
+ */
+export function formatCompactCurrencyFromCents(cents: number): string {
+  assertCents(cents);
+  const big = BigInt(cents);
+  const absolute = big < ZERO ? -big : big;
+  const text = compactCurrencyFormatter.format(centsToDecimalString(absolute));
+  return big < ZERO ? `${MINUS_SIGN}${text}` : text;
+}
+
 /** Formata um percentual inteiro (64 → "64%"). */
 export function formatPercent(percent: number): string {
   if (!Number.isSafeInteger(percent)) {

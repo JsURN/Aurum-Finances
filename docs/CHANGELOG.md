@@ -8,6 +8,46 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 Fase 3 — Dashboard financeiro, em andamento. A versão continua 0.2.0 até a fase inteira terminar.
 
+### Etapa 03-C — Gráficos e refinamento do dashboard
+
+**Adicionado**
+
+- Dependências: `recharts` 3.10.1 e `react-is` 19.3.0, em versão exata (ADR-003). `npm audit`: 0 vulnerabilidades.
+- Gráfico de barras do fluxo financeiro (receitas e despesas dos seis meses), com mês selecionado em destaque, mês parcial identificado ("até 26/11"), meses sem histórico e futuros sem barras e com rótulo próprio, textura nas despesas, legenda, tooltip em pt-BR e navegação pelo teclado.
+- Gráfico de rosca das despesas por categoria, com o total no centro, legenda interativa (mouse, foco, Enter para fixar, Esc para desfazer), tooltip, categoria única e estado vazio.
+- "Ver dados em tabela": alterna o gráfico de fluxo com a tabela da 03-B. Abaixo de 640px a tabela vira uma lista empilhada, sem rolagem horizontal.
+- Faixa de atenção financeira logo abaixo do período, antes dos indicadores: compromissos vencidos, recebimentos atrasados, vencimentos nos próximos 7 dias ou "Nenhuma pendência", com a data de avaliação explícita (retrato do último dia nos meses passados, "hoje" nos futuros) e link para os vencimentos.
+- `attention` no `DashboardData` e o seletor `selectAttention`, que resume a lista de vencimentos pelos status já calculados pelo motor.
+- Próximos vencimentos com os 5 primeiros visíveis e "Ver mais N vencimentos" / "Mostrar menos" (`aria-expanded`, foco no primeiro item revelado, recolhe ao trocar de período).
+- Tokens `--chart-1` a `--chart-6`, `--chart-income` e `--chart-expense` nos dois temas, validados para daltonismo e contraste.
+- `formatCompactCurrencyFromCents` ("R$ 5 mil") para eixos de gráfico.
+- ADR-015 (gráficos, faixa de atenção e refinamento do dashboard) e ADR-016 (correção de segurança do `cross-spawn`).
+- Página interna `/design-system/dashboard-states` (só em `next dev`) com fixtures isoladas de estados-limite (`demo/edge-cases.ts`): mês sem despesas, categoria única e nenhum compromisso.
+- Testes: 45 unitários novos (469 no total), incluindo `.test.tsx` com renderização estática, e `tests/browser/dashboard-charts.spec.ts` (gráficos x DTO, meses parciais, futuros e sem histórico, rosca, tooltips, alternativas textuais, faixa de atenção, vencimentos, ocultação em SVG e tooltips, persistência, contraste medido nos dois temas, teclado, `prefers-reduced-motion` e as cinco larguras), mais `tests/browser/dashboard-states.spec.ts` (estados-limite no navegador) e uma jornada completa com valores ocultos (recarregar, trocar período, tooltips, teclado e tema).
+
+**Alterado**
+
+- Hierarquia do dashboard: faixa de atenção → indicadores → gráficos → resultado do mês (agora uma faixa horizontal) → transações e vencimentos → posição. Colunas sem altura forçada e posição em duas pilhas independentes no desktop. No desktop, a página ficou cerca de 400px mais curta mesmo com os gráficos.
+- Barra de período numa linha só, cabeçalho mais próximo, espaçamentos verticais e internos menores (seções, indicadores, contas e cartões).
+- Legibilidade: datas, descrições, nomes de contas, situação dos vencimentos e explicações dos indicadores em 14px. Nomes longos quebram linha em vez de serem cortados e os valores ficam alinhados à direita.
+- Larguras validadas nos testes de navegador: 360, 390, 768, 1280 e 1920px.
+- Testes da 03-B ajustados ao novo comportamento: ordem dos títulos (nova faixa), lista de vencimentos recolhida, tabela do fluxo atrás do botão e lista empilhada em 360px. O teste do `Select` pelo teclado passou a esperar o foco na opção antes de usar as setas (havia uma condição de corrida que aparecia sob carga). Nenhum teste foi removido.
+- As capturas de revisão incluem a primeira tela, um mês passado e os valores ocultos.
+
+**Segurança**
+
+- `cross-spawn` 7.0.6 → **7.1.2** (dependência de desenvolvimento, via ESLint), corrigindo GHSA-ghv9-86vm-4v8m (CVE-2026-137199), GHSA-m6qr-m48x-3xhh (CVE-2026-137198) e GHSA-w3gc-668g-rf8f (CVE-2026-137197). Atualização pontual do lockfile, sem `overrides` e sem mudar o `package.json` (ADR-016). Risco residual documentado: a cópia compilada dentro do `next@16.4.6`, usada só pela linha de comando do Next.
+
+**Corrigido**
+
+- Em 768px, com o texto mais longo do mês futuro, o filtro de período encolhia e o indicador de carregamento saía 11px da tela (encontrado pelo teste de responsividade).
+
+**Verificado**
+
+- `npm run check` (typecheck, lint, format:check e 469 testes unitários) e `npm run build` aprovados.
+- 138 testes de navegador aprovados (duas rodadas completas seguidas): os 84 anteriores (alguns ajustados) e 54 novos.
+- `npm audit` e `npm audit --omit=dev`: 0 vulnerabilidades. `npm ci` reproduz a instalação a partir do lockfile.
+
 ### Etapa 03-B — Interface e filtros
 
 **Adicionado**

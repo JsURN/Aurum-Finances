@@ -190,6 +190,34 @@ export type Upcoming = {
   expectedIncomeCents: number;
 };
 
+/** Quantidade e valor de um grupo de vencimentos, separados por sentido. */
+export type AttentionGroup = {
+  count: number;
+  payableCount: number;
+  receivableCount: number;
+  /** Faturas e contas a pagar do grupo. */
+  payableCents: number;
+  /** Receitas esperadas do grupo. */
+  receivableCents: number;
+};
+
+/**
+ * Situação dos compromissos na data de corte do período (ADR-015). Resume a lista
+ * de próximos vencimentos pelos status que o motor já calculou: não reclassifica
+ * nada. No mês passado é um retrato do último dia; no mês futuro, da data de
+ * referência (o mês ainda não começou).
+ */
+export type Attention = {
+  /** Data em que a situação foi avaliada (a data de corte). */
+  date: CalendarDate;
+  /** Último dia da janela de "próximos dias" (data de corte + 7). */
+  soonUntil: CalendarDate;
+  /** Vencidos antes da data de corte e ainda pendentes nela. */
+  overdue: AttentionGroup;
+  /** Vencem na data de corte ou nos sete dias seguintes. */
+  dueSoon: AttentionGroup;
+};
+
 export type AccountPosition = {
   id: string;
   name: string;
@@ -240,5 +268,6 @@ export type DashboardData = {
   categories: CategoryBreakdown;
   recentTransactions: RecentTransactions;
   upcoming: Upcoming;
+  attention: Attention;
   position: Position;
 };

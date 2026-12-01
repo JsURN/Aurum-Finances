@@ -34,23 +34,29 @@ const accountIcons = {
   cash: WalletIcon,
 } as const satisfies Record<AccountKind, unknown>;
 
-export function AccountsSection({ position }: { position: Position }) {
+type SectionProps = { position: Position; className?: string };
+
+export function AccountsSection({ position, className }: SectionProps) {
   return (
-    <DashboardSection title="Contas bancárias" description={<PositionDate date={position.date} />}>
+    <DashboardSection
+      title="Contas bancárias"
+      className={className}
+      description={<PositionDate date={position.date} />}
+    >
       <ul className="flex flex-col divide-y divide-border">
         {position.accounts.map((account) => {
           const Icon = accountIcons[account.kind];
           return (
-            <li key={account.id} className="flex items-center gap-3 py-3 first:pt-0">
+            <li key={account.id} className="flex items-center gap-3 py-2 first:pt-0">
               <span
                 aria-hidden="true"
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-gold"
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-gold"
               >
                 <Icon className="size-4" />
               </span>
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium">{account.name}</span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="text-sm font-medium break-words">{account.name}</span>
+                <span className="text-sm break-words text-muted-foreground">
                   {ACCOUNT_KIND_LABELS[account.kind]}
                   {account.institution ? ` · ${account.institution}` : ""}
                 </span>
@@ -72,36 +78,37 @@ export function AccountsSection({ position }: { position: Position }) {
   );
 }
 
-export function CardsSection({ position }: { position: Position }) {
+export function CardsSection({ position, className }: SectionProps) {
   return (
     <DashboardSection
       title="Cartões de crédito"
+      className={className}
       description={<PositionDate date={position.date} />}
     >
       {position.cards.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum cartão cadastrado.</p>
       ) : (
-        <ul className="flex flex-col gap-5">
+        <ul className="flex flex-col gap-4">
           {position.cards.map((card) => {
             const invoice = card.nextInvoice;
             return (
-              <li key={card.id} className="flex flex-col gap-3">
+              <li key={card.id} className="flex flex-col gap-2.5">
                 <div className="flex items-center gap-3">
                   <span
                     aria-hidden="true"
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-accent"
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-accent"
                   >
                     <CreditCardIcon className="size-4" />
                   </span>
-                  <h3 className="min-w-0 flex-1 truncate text-sm font-medium">{card.name}</h3>
+                  <h3 className="min-w-0 flex-1 text-sm font-medium break-words">{card.name}</h3>
                 </div>
 
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg bg-muted/60 px-3 py-2.5">
                   {invoice ? (
                     <>
                       <span className="flex flex-col gap-1">
-                        <span className="text-xs text-muted-foreground">Fatura atual</span>
-                        <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span className="text-sm text-muted-foreground">Fatura atual</span>
+                        <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                           <Badge variant={invoice.status === "overdue" ? "danger" : "outline"}>
                             {INVOICE_STATUS_LABELS[invoice.status]}
                           </Badge>
@@ -116,7 +123,7 @@ export function CardsSection({ position }: { position: Position }) {
                       <Money cents={invoice.remainingCents} className="text-base font-semibold" />
                     </>
                   ) : (
-                    <span className="text-xs text-muted-foreground">Nenhuma fatura em aberto</span>
+                    <span className="text-sm text-muted-foreground">Nenhuma fatura em aberto</span>
                   )}
                 </div>
 
@@ -126,7 +133,7 @@ export function CardsSection({ position }: { position: Position }) {
                   targetCents={card.limitCents}
                   kind="limit"
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Disponível:{" "}
                   <Money
                     cents={card.availableCents}
@@ -143,13 +150,17 @@ export function CardsSection({ position }: { position: Position }) {
   );
 }
 
-export function GoalsSection({ position }: { position: Position }) {
+export function GoalsSection({ position, className }: SectionProps) {
   return (
-    <DashboardSection title="Metas financeiras" description={<PositionDate date={position.date} />}>
+    <DashboardSection
+      title="Metas financeiras"
+      className={className}
+      description={<PositionDate date={position.date} />}
+    >
       {position.goals.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhuma meta cadastrada.</p>
       ) : (
-        <ul className="flex flex-col gap-5">
+        <ul className="flex flex-col gap-4">
           {position.goals.map((goal) => {
             const status = describeGoalStatus(goal.progress.status);
             return (
@@ -163,7 +174,7 @@ export function GoalsSection({ position }: { position: Position }) {
                   currentCents={goal.currentCents}
                   targetCents={goal.targetCents}
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Prazo: {formatMonthYear(goal.deadline)} · {goal.accountName}
                 </p>
               </li>
@@ -175,10 +186,17 @@ export function GoalsSection({ position }: { position: Position }) {
   );
 }
 
-export function FinancialPositionSection({ netWorth }: { netWorth: DashboardSummary["netWorth"] }) {
+export function FinancialPositionSection({
+  netWorth,
+  className,
+}: {
+  netWorth: DashboardSummary["netWorth"];
+  className?: string;
+}) {
   return (
     <DashboardSection
       title="Posição financeira"
+      className={className}
       description={<PositionDate date={netWorth.date} />}
     >
       <dl className="flex flex-col gap-3">
@@ -201,8 +219,8 @@ export function FinancialPositionSection({ netWorth }: { netWorth: DashboardSumm
           </dd>
         </div>
       </dl>
-      <p className="mt-auto flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
-        <InfoIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-gold" />
+      <p className="mt-auto flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-sm leading-relaxed text-muted-foreground">
+        <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-gold" />
         <span>
           Cálculo simplificado: considera só os saldos das contas e as faturas de cartão ainda não
           pagas. Investimentos, empréstimos, financiamentos e outros bens e dívidas ainda não fazem

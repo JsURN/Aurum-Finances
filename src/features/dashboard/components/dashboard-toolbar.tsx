@@ -23,9 +23,17 @@ export function DashboardToolbar({ data, periodRejected }: DashboardToolbarProps
   const { asOf, period, navigation, source } = data;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
-        <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface px-4 py-3 sm:flex-row sm:items-end sm:justify-between sm:px-5">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <p className="font-display text-2xl leading-tight font-medium tracking-tight">
+              {formatMonthYear(period.value)}
+            </p>
+            <p className="text-sm text-muted-foreground" data-testid="period-status">
+              {describePeriodStatus(period)}
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             {source === "demo" ? (
               <Badge variant="gold">
@@ -33,18 +41,13 @@ export function DashboardToolbar({ data, periodRejected }: DashboardToolbarProps
                 Dados demonstrativos
               </Badge>
             ) : null}
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               Data de referência: <time dateTime={asOf}>{formatDate(asOf)}</time>
             </span>
           </div>
-          <p className="font-display text-2xl leading-tight font-medium tracking-tight">
-            {formatMonthYear(period.value)}
-          </p>
-          <p className="text-sm text-muted-foreground" data-testid="period-status">
-            {describePeriodStatus(period)}
-          </p>
         </div>
-        <PeriodFilter options={navigation.options} />
+        {/* O filtro não encolhe: o texto à esquerda é que quebra linha. */}
+        <PeriodFilter options={navigation.options} className="sm:shrink-0" />
       </div>
 
       {periodRejected ? (

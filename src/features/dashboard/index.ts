@@ -5,9 +5,11 @@
 
 export { getDashboardData } from "./queries/get-dashboard-data";
 export { DashboardSkeleton } from "./components/dashboard-skeleton";
-export { DashboardView } from "./components/dashboard-view";
+export { DashboardEdgeCasesView, DashboardView } from "./components/dashboard-view";
 export type {
   AccountPosition,
+  Attention,
+  AttentionGroup,
   BalanceSummary,
   CardPosition,
   CashFlow,

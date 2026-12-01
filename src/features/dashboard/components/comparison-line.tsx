@@ -24,12 +24,12 @@ export function ComparisonLine({
   const view = describeComparison(comparison, flow);
 
   if (view.kind === "message") {
-    return <p className="text-xs leading-relaxed text-muted-foreground">{view.text}</p>;
+    return <p className="text-sm leading-snug text-muted-foreground">{view.text}</p>;
   }
 
   const Icon = icons[view.trend];
   return (
-    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-snug text-muted-foreground">
       <span
         className={cn(
           "inline-flex items-center gap-1 font-semibold tabular-nums",

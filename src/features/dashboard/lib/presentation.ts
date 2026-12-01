@@ -1,8 +1,22 @@
-import { firstDayOfMonth, lastDayOfMonth, yearMonthOf, type DateRange } from "@/lib/dates";
-import { formatMonthYear, formatPercent, formatShortDate } from "@/lib/format";
+import {
+  firstDayOfMonth,
+  lastDayOfMonth,
+  yearMonthOf,
+  type CalendarDate,
+  type DateRange,
+} from "@/lib/dates";
+import {
+  formatDate,
+  formatMonthShort,
+  formatMonthYear,
+  formatPercent,
+  formatShortDate,
+} from "@/lib/format";
 import type { ProgressStatus } from "@/lib/progress";
 
 import type {
+  Attention,
+  CashFlowMonth,
   DashboardPeriod,
   DueStatus,
   InvoiceStatus,
@@ -204,5 +218,116 @@ export function describeGoalStatus(status: ProgressStatus): { label: string; ton
       return { label: "Não iniciada", tone: "outline" };
     case "no-target":
       return { label: "Sem valor-alvo", tone: "outline" };
+  }
+}
+
+/* Atenção financeira ------------------------------------------------------- */
+
+export type AttentionTone = "danger" | "gold" | "success";
+
+export type AttentionLine = {
+  key: "overdue" | "late-income" | "due-soon" | "clear";
+  tone: AttentionTone;
+  text: string;
+  /** Valor a mostrar ao lado do texto (o componente formata e oculta). */
+  amount: { cents: number; flow: "payable" | "receivable" } | null;
+};
+
+export type AttentionView = {
+  /** Quando a situação foi avaliada ("Hoje, 26/11/2026", "Em 31/10/2026, …"). */
+  context: string;
+  /** Mês encerrado: a situação é um retrato histórico, não uma pendência atual. */
+  historical: boolean;
+  lines: AttentionLine[];
+};
+
+/** Resume a situação dos vencimentos (ADR-015). Só conta o que o seletor já classificou. */
+export function describeAttention(attention: Attention, period: DashboardPeriod): AttentionView {
+  const { overdue, dueSoon } = attention;
+  const historical = period.status === "past";
+  const date = formatDate(attention.date);
+  const context =
+    period.status === "past"
+      ? `Em ${date}, último dia de ${formatMonthYear(period.value)}`
+      : period.status === "current"
+        ? `Hoje, ${date}`
+        : `Hoje, ${date}. ${formatMonthYear(period.value)} ainda não começou`;
+
+  const lines: AttentionLine[] = [];
+  if (overdue.payableCount > 0) {
+    lines.push({
+      key: "overdue",
+      tone: "danger",
+      text: plural(overdue.payableCount, "compromisso vencido", "compromissos vencidos"),
+      amount: { cents: overdue.payableCents, flow: "payable" },
+    });
+  }
+  if (overdue.receivableCount > 0) {
+    lines.push({
+      key: "late-income",
+      tone: "gold",
+      text: plural(overdue.receivableCount, "recebimento atrasado", "recebimentos atrasados"),
+      amount: { cents: overdue.receivableCents, flow: "receivable" },
+    });
+  }
+  if (dueSoon.count > 0) {
+    const window = historical ? "nos 7 dias seguintes" : "nos próximos 7 dias";
+    lines.push({
+      key: "due-soon",
+      tone: "gold",
+      text: `${plural(dueSoon.count, "vencimento", "vencimentos")} ${window} (até ${formatShortDate(attention.soonUntil)})`,
+      amount:
+        dueSoon.payableCount > 0
+          ? { cents: dueSoon.payableCents, flow: "payable" }
+          : { cents: dueSoon.receivableCents, flow: "receivable" },
+    });
+  }
+  if (lines.length === 0) {
+    lines.push({
+      key: "clear",
+      tone: "success",
+      text: historical
+        ? "Nenhuma pendência: nada vencido e nada vencia nos 7 dias seguintes"
+        : "Nenhuma pendência: nada vencido e nada vence nos próximos 7 dias",
+      amount: null,
+    });
+  }
+  return { context, historical, lines };
+}
+
+/* Fluxo financeiro (gráfico) ----------------------------------------------- */
+
+export type CashFlowMonthView = {
+  /** "Nov/26". */
+  label: string;
+  /** "Novembro de 2026". */
+  fullLabel: string;
+  /** Segunda linha do eixo: "até 26/11", "sem dados", "futuro" ou nada. */
+  note: string | null;
+  /** Situação do mês por extenso, para o tooltip e a tabela. */
+  detail: string;
+};
+
+/**
+ * Rótulos de um mês do gráfico de fluxo. Mês sem histórico, mês futuro e mês
+ * parcial nunca se parecem com um mês fechado (ADR-012, ADR-015).
+ */
+export function describeCashFlowMonth(month: CashFlowMonth, asOf: CalendarDate): CashFlowMonthView {
+  const base = { label: formatMonthShort(month.month), fullLabel: formatMonthYear(month.month) };
+  switch (month.status) {
+    case "no-history":
+      return { ...base, note: "sem dados", detail: "Sem histórico neste mês" };
+    case "future":
+      return { ...base, note: "futuro", detail: "Mês futuro: nada realizado" };
+    case "partial":
+      return yearMonthOf(asOf) === month.month
+        ? {
+            ...base,
+            note: `até ${formatShortDate(asOf)}`,
+            detail: `Mês parcial: realizado até ${formatDate(asOf)}`,
+          }
+        : { ...base, note: "parcial", detail: "Mês parcial: o histórico começa neste mês" };
+    case "complete":
+      return { ...base, note: null, detail: "Mês encerrado" };
   }
 }

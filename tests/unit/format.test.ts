@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   assertCents,
+  formatCompactCurrencyFromCents,
   formatCurrencyFromCents,
   formatCurrencyPartsFromCents,
   formatDate,
@@ -107,6 +108,24 @@ describe("assertCents", () => {
     expect(() => assertCents(Number.MAX_SAFE_INTEGER)).not.toThrow();
     expect(() => assertCents(1.5)).toThrow(TypeError);
     expect(() => assertCents("1")).toThrow(TypeError);
+  });
+});
+
+// No formato compacto, "mil" e "mi" também vêm depois de um espaço não separável.
+const nbsp = (text: string) => text.replaceAll(" ", NBSP);
+
+describe("formatCompactCurrencyFromCents", () => {
+  it("abrevia valores de eixo em pt-BR", () => {
+    expect(formatCompactCurrencyFromCents(0)).toBe(nbsp("R$ 0"));
+    expect(formatCompactCurrencyFromCents(50_000)).toBe(nbsp("R$ 500"));
+    expect(formatCompactCurrencyFromCents(500_000)).toBe(nbsp("R$ 5 mil"));
+    expect(formatCompactCurrencyFromCents(1_250_000)).toBe(nbsp("R$ 12,5 mil"));
+    expect(formatCompactCurrencyFromCents(150_000_000)).toBe(nbsp("R$ 1,5 mi"));
+  });
+
+  it("usa o sinal de menos tipográfico e rejeita valores inválidos", () => {
+    expect(formatCompactCurrencyFromCents(-500_000)).toBe(`${MINUS}${nbsp("R$ 5 mil")}`);
+    expect(() => formatCompactCurrencyFromCents(1.5)).toThrow(TypeError);
   });
 });
 

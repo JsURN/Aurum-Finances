@@ -9,7 +9,9 @@ import { formatCurrencyFromCents, formatMonthYear, formatPercent } from "@/lib/f
 import { KEYS, WIDTHS, collectErrors, expectNoHorizontalScroll, seedStorage } from "./helpers";
 
 /*
- * Dashboard (Fase 3, etapa 03-B). Os valores esperados não são digitados à mão:
+ * Dashboard (Fase 3, etapas 03-B e 03-C; os gráficos, a faixa de atenção e os
+ * vencimentos expansíveis estão em dashboard-charts.spec.ts). Os valores
+ * esperados não são digitados à mão:
  * saem do mesmo motor que o servidor usa (`buildDashboard` sobre o cenário
  * demonstrativo). Assim, o teste prova que a tela mostra exatamente o DTO, sem
  * recalcular nem arredondar nada no caminho.
@@ -189,10 +191,11 @@ test.describe("Dashboard: conteúdo e coerência com o DTO", () => {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+      "Atenção financeira",
       "Indicadores de Novembro de 2026",
-      "Resultado do mês",
       "Fluxo financeiro",
       "Despesas por categoria",
+      "Resultado do mês",
       "Transações recentes",
       "Próximos vencimentos",
       "Contas bancárias",
@@ -225,11 +228,15 @@ test.describe("Dashboard: conteúdo e coerência com o DTO", () => {
     );
 
     const upcoming = region(page, "Próximos vencimentos");
+    // Cinco visíveis; o resto atrás de "Ver mais" (ADR-015).
+    await expect(upcoming.getByRole("listitem")).toHaveCount(5);
+    await upcoming.getByRole("button", { name: /^Ver mais/ }).click();
     await expect(upcoming.getByRole("listitem")).toHaveCount(data.upcoming.items.length);
     await expect(upcoming.getByRole("listitem").first()).toContainText("Vencido há 2 dias");
     await expect(upcoming).toContainText(money(data.upcoming.payableCents));
     await expect(upcoming).toContainText(money(data.upcoming.expectedIncomeCents));
-    await expect(upcoming.getByRole("button")).toHaveCount(0); // nenhuma ação falsa de pagamento
+    // Nenhuma ação falsa de pagamento: o único botão é o de expandir/recolher.
+    await expect(upcoming.getByRole("button")).toHaveText(["Mostrar menos"]);
 
     const accounts = region(page, "Contas bancárias");
     for (const account of data.position.accounts) {
@@ -259,8 +266,11 @@ test.describe("Dashboard: conteúdo e coerência com o DTO", () => {
   test("o fluxo de seis meses distingue mês sem histórico de zero", async ({ page }) => {
     await page.goto("/dashboard?period=2026-02");
     const flow = region(page, "Fluxo financeiro");
+    await flow.getByRole("button", { name: "Ver dados em tabela" }).click();
     // Set/25 a Nov/25 estão antes do histórico (que começa em dez/2025).
-    await expect(flow.getByText("Sem histórico neste mês")).toHaveCount(3);
+    await expect(flow.getByText("Sem histórico neste mês").filter({ visible: true })).toHaveCount(
+      3,
+    );
     for (const month of dashboardOf("2026-02").cashFlow.months) {
       if (month.status === "no-history") continue;
       if (month.status === "future") continue;
@@ -283,7 +293,9 @@ test.describe("Dashboard: conteúdo e coerência com o DTO", () => {
       "O mês ainda não começou: não há lançamentos realizados.",
     );
     await expect(region(page, "Despesas por categoria")).toContainText("O mês ainda não começou");
-    await expect(region(page, "Fluxo financeiro")).toContainText("Mês futuro: nada realizado");
+    const flow = region(page, "Fluxo financeiro");
+    await flow.getByRole("button", { name: "Ver dados em tabela" }).click();
+    await expect(flow.getByRole("table")).toContainText("Mês futuro: nada realizado");
     await expect(region(page, "Saldo consolidado")).toContainText("o mês ainda não começou");
   });
 
@@ -418,7 +430,11 @@ test.describe("Dashboard: teclado", () => {
     await expect(select).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("listbox")).toBeVisible();
+    // O Radix move o foco para a opção selecionada logo depois de abrir; uma
+    // seta enviada antes disso se perde. Espera o foco, como uma pessoa faria.
+    await expect(page.getByRole("option", { name: "Outubro de 2026" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("option", { name: "Novembro de 2026" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/period=2026-11$/);
     await expectPeriod(page, "2026-11");
@@ -432,16 +448,24 @@ test.describe("Dashboard: teclado", () => {
     expect(outline).not.toBe("none");
   });
 
-  test("a tabela do fluxo rola pelo teclado e o link de transações é alcançável", async ({
+  test("a alternativa textual do fluxo e o link de transações funcionam pelo teclado", async ({
     page,
   }) => {
+    // Desde a 03-C, em 360px a tabela vira uma lista empilhada, sem rolagem
+    // horizontal; no tablet e no desktop a tabela continua numa região focável.
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto("/dashboard");
+    const flow = region(page, "Fluxo financeiro");
+    const toggle = flow.getByRole("button", { name: "Ver dados em tabela" });
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(flow.getByRole("list", { name: /Fluxo financeiro mês a mês/ })).toBeVisible();
+
+    await page.setViewportSize({ width: 768, height: 900 });
     const scroller = page.getByRole("region", { name: "Fluxo financeiro dos últimos seis meses" });
+    await expect(scroller).toBeVisible();
     await scroller.focus();
     await expect(scroller).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
 
     const link = region(page, "Transações recentes").getByRole("link", { name: "Ver todas" });
     await link.focus();

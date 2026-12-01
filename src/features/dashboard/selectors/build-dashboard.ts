@@ -16,6 +16,7 @@ import {
   periodNavigation,
   resolvePeriod,
 } from "../lib/period";
+import { selectAttention } from "./attention";
 import { selectCashFlow } from "./cash-flow";
 import { selectCategoryBreakdown } from "./categories";
 import { createSelectorContext } from "./context";
@@ -56,6 +57,7 @@ export function buildDashboard(dataset: FinanceDataset, value: YearMonth): Dashb
 
   const period = describePeriod(value, dataset.asOf);
   const context = createSelectorContext(dataset, period);
+  const upcoming = selectUpcoming(context);
   return {
     source: dataset.source,
     asOf: dataset.asOf,
@@ -65,7 +67,8 @@ export function buildDashboard(dataset: FinanceDataset, value: YearMonth): Dashb
     cashFlow: selectCashFlow(context),
     categories: selectCategoryBreakdown(context),
     recentTransactions: selectRecentTransactions(context),
-    upcoming: selectUpcoming(context),
+    upcoming,
+    attention: selectAttention(upcoming, period),
     position: selectPosition(context),
   };
 }

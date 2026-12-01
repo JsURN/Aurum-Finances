@@ -39,10 +39,16 @@ export function usePeriodTransition(): PeriodTransition {
 type ProviderProps = {
   /** Mês exibido, já resolvido no servidor. */
   value: YearMonth;
+  /** Rota do dashboard (a página interna de estados-limite usa outra). */
+  basePath?: string;
   children: ReactNode;
 };
 
-export function PeriodTransitionProvider({ value, children }: ProviderProps) {
+export function PeriodTransitionProvider({
+  value,
+  basePath = "/dashboard",
+  children,
+}: ProviderProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [optimisticValue, setOptimisticValue] = useOptimistic(value);
@@ -51,13 +57,16 @@ export function PeriodTransitionProvider({ value, children }: ProviderProps) {
     if (period === optimisticValue) return;
     startTransition(() => {
       setOptimisticValue(period);
-      router.push(`/dashboard?period=${period}`, { scroll: false });
+      router.push(`${basePath}?period=${period}`, { scroll: false });
     });
   };
 
   return (
     <PeriodTransitionContext value={{ value: optimisticValue, pending, navigate }}>
-      <div data-pending={pending ? "" : undefined} className="group/period flex flex-col gap-6">
+      <div
+        data-pending={pending ? "" : undefined}
+        className="group/period flex flex-col gap-4 lg:gap-5"
+      >
         {children}
       </div>
     </PeriodTransitionContext>
@@ -78,7 +87,7 @@ export function PeriodContent({
       aria-busy={pending}
       data-period-content=""
       className={cn(
-        "flex flex-col gap-6 transition-opacity duration-200 group-data-pending/period:opacity-55",
+        "flex flex-col gap-4 transition-opacity duration-200 group-data-pending/period:opacity-55 lg:gap-5",
         className,
       )}
     >

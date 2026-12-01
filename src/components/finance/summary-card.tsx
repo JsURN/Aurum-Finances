@@ -9,13 +9,17 @@ import { Money, type MoneyTone } from "./money";
  * Card de resumo financeiro: rótulo, valor em destaque e um rodapé opcional
  * (ex.: um FlowIndicator ou texto de contexto).
  * - O nome acessível da seção vem só do rótulo, nunca do valor.
+ * - Sem valor (`cents` nulo), mostra `emptyText` em vez de um "R$ 0,00" enganoso.
  * - O tamanho do valor acompanha a largura do card (container query), e valores
  *   longos quebram apenas entre grupos de milhar, sem cortar nem estourar.
  */
 
 export type SummaryCardProps = {
   label: string;
-  cents: number;
+  /** Valor em centavos. `null` quando não há valor a mostrar (ex.: nada realizado ainda). */
+  cents: number | null;
+  /** Texto exibido no lugar do valor quando `cents` é `null`. */
+  emptyText?: string;
   tone?: MoneyTone;
   icon?: LucideIcon;
   /** Conteúdo abaixo do valor. */
@@ -27,6 +31,7 @@ export type SummaryCardProps = {
 export function SummaryCard({
   label,
   cents,
+  emptyText = "Sem valor",
   tone = "default",
   icon: Icon,
   children,
@@ -53,7 +58,11 @@ export function SummaryCard({
         ) : null}
       </div>
       <p className="font-display text-[clamp(1.375rem,11cqi,1.875rem)] leading-tight font-medium tracking-tight">
-        <Money cents={cents} tone={tone} />
+        {cents === null ? (
+          <span className="text-muted-foreground">{emptyText}</span>
+        ) : (
+          <Money cents={cents} tone={tone} />
+        )}
       </p>
       {children ? <div className="min-w-0 text-sm text-muted-foreground">{children}</div> : null}
     </section>

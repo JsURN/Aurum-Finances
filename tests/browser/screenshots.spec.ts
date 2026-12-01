@@ -28,6 +28,47 @@ for (const theme of ["dark", "light"] as const) {
       });
     });
 
+    test(`captura do dashboard: ${viewport.name}, tema ${theme}`, async ({ page }) => {
+      await seedStorage(page, { [KEYS.theme]: theme });
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      for (const [suffix, query] of [
+        ["", ""],
+        ["-future", "?period=2026-12"],
+        ["-past", "?period=2026-10"],
+      ] as const) {
+        await page.goto(`/dashboard${query}`);
+        // Espera os gráficos (desenhados no cliente) e o fim da animação de entrada.
+        await expect(page.getByTestId("cash-flow-chart").locator("svg").first()).toBeVisible();
+        await page.waitForTimeout(800);
+        await expect(page.getByRole("heading", { name: "Posição financeira" })).toBeVisible();
+        await page.screenshot({
+          path: `test-results/screenshots/dashboard-${viewport.name}-${theme}${suffix}.png`,
+          fullPage: true,
+        });
+      }
+      // Primeira tela (o que se vê sem rolar).
+      await page.goto("/dashboard");
+      await expect(page.getByTestId("cash-flow-chart").locator("svg").first()).toBeVisible();
+      await page.waitForTimeout(800);
+      await page.screenshot({
+        path: `test-results/screenshots/dashboard-${viewport.name}-${theme}-fold.png`,
+      });
+    });
+
+    test(`captura do dashboard com valores ocultos: ${viewport.name}, tema ${theme}`, async ({
+      page,
+    }) => {
+      await seedStorage(page, { [KEYS.theme]: theme, [KEYS.values]: "hidden" });
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/dashboard");
+      await expect(page.getByTestId("cash-flow-chart").locator("svg").first()).toBeVisible();
+      await page.waitForTimeout(800);
+      await page.screenshot({
+        path: `test-results/screenshots/dashboard-${viewport.name}-${theme}-hidden.png`,
+        fullPage: true,
+      });
+    });
+
     test(`captura do App Shell: ${viewport.name}, tema ${theme}`, async ({ page }) => {
       await seedStorage(page, { [KEYS.theme]: theme });
       await page.setViewportSize({ width: viewport.width, height: viewport.height });

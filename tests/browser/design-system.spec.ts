@@ -42,7 +42,7 @@ async function findMoneyInAttributes(page: Page): Promise<string[]> {
 }
 
 test.describe("Página /design-system", () => {
-  test("carrega sem erros e sem scroll horizontal nas quatro larguras", async ({ page }) => {
+  test("carrega sem erros e sem scroll horizontal nas larguras validadas", async ({ page }) => {
     const errors = collectErrors(page);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });

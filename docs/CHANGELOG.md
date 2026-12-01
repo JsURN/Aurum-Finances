@@ -6,6 +6,133 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-01
+
+Fase 3 — Dashboard financeiro concluída: `/dashboard` com motor financeiro demonstrativo, filtros de período, gráficos interativos, alertas de vencimento e privacidade visual. Ainda sem banco de dados, login ou CRUD (Fases 4 a 6).
+
+### Etapa 03-D — Finalização e versão 0.3.0
+
+**Corrigido**
+
+- Seletor de período em 360px: o nome do mês ("Novembro de 2026") era cortado. O indicador de carregamento passou para a linha do rótulo "Período", e o Select ganhou 28px (de 170 para 198px), sem abreviar nem aumentar o cabeçalho (ADR-017). Teste de regressão com todos os meses em 360 e 390px.
+- Foco encoberto pelo cabeçalho fixo (WCAG 2.2, 2.4.11): voltando com Shift+Tab em 1280px, botões da legenda da rosca ficavam inteiros embaixo do cabeçalho. Agora há `scroll-padding-top` no `<html>`, com teste de regressão em 1280 e 360px.
+- Teste de teclado do `Select` (03-B) sincronizado com o foco da opção, por uma condição de corrida que aparecia sob carga (feito na revisão da 03-C).
+
+**Adicionado**
+
+- Projetos `firefox` (Firefox 159.0) e `webkit` (WebKit 27.2) no Playwright, com os cenários representativos de `tests/browser/cross-browser.spec.ts`. A suíte completa continua no Chromium.
+- ADR-017 (finalização da Fase 3: compatibilidade, acessibilidade, desempenho e instalação).
+
+**Alterado**
+
+- Versão 0.3.0 (`package.json` e `package-lock.json`).
+- Tipagem: casts trocados por type guards nos callbacks do Recharts. `DashboardEdgeCasesView` deixou de ser `async` sem necessidade.
+- Documentação revisada para a v0.3.0: README, CLAUDE.md, PRODUCT, ARCHITECTURE, DESIGN_SYSTEM, ROADMAP e o README das features. A ocultação de valores está reforçada como privacidade visual, não segurança.
+
+**Verificado**
+
+- Revisão arquitetural: sem dependências circulares (grafo de importações de 117 arquivos analisado com o TypeScript do projeto), sem código morto, sem números financeiros fixos nem cálculos nos componentes, `"use client"` só nos 6 componentes interativos, `app/` usando só a API pública da feature e regras sem importar `demo/`.
+- Instalação limpa numa cópia isolada do projeto: `npm ci` com os scripts de instalação, lockfile inalterado, e `npm run build` e `npm run check` a partir dela. Nenhuma dependência importada sem declaração, exceto `server-only`, que o Next 16 fornece (instalação opcional segundo a documentação dele).
+- Acessibilidade (WCAG 2.2 AA como referência): axe-core 4.14.1 com 0 violações em 8 cenários (meses atual, futuro e passado, dois temas, valores ocultos, tabela e lista expandidas, 360px e landing). Contraste de texto em SVG e sobre o gráfico medido pelos testes de navegador. Isso não equivale a uma auditoria manual completa.
+- Desempenho em build de produção local (Windows 11, Chromium do Playwright, `next start`, sem limitação de rede ou CPU, mediana de 5 carregamentos frios do `/dashboard` em 1280×800): FCP e LCP de 144 ms, CLS 0 no carregamento e 0 na troca de período, gráficos visíveis em ~295 ms, troca de período em ~140 ms, 16 arquivos JavaScript (345 KB transferidos, 1,12 MB descompactados) e nenhum erro ou aviso no console. O Recharts com d3 é o maior chunk (423 KB brutos, 122 KB gzip). Ocultar valores e trocar o tema não renderizam os gráficos de novo (só CSS).
+- Segurança: `npm audit` e `npm audit --omit=dev` sem vulnerabilidades, `cross-spawn` 7.1.2, Recharts 3.10.1 e react-is 19.3.0 mantidos. `/design-system` e `/design-system/dashboard-states` respondem 404 em produção. Risco residual do ADR-016 reverificado (não há Next estável mais novo).
+- `npm run check` (469 testes unitários) e `npm run build` aprovados. 160 testes de navegador aprovados em duas rodadas completas seguidas: 142 no Chromium (os 138 anteriores e 4 novos) e 18 no Firefox e no WebKit.
+
+### Etapa 03-C — Gráficos e refinamento do dashboard
+
+**Adicionado**
+
+- Dependências: `recharts` 3.10.1 e `react-is` 19.3.0, em versão exata (ADR-003). `npm audit`: 0 vulnerabilidades.
+- Gráfico de barras do fluxo financeiro (receitas e despesas dos seis meses), com mês selecionado em destaque, mês parcial identificado ("até 26/11"), meses sem histórico e futuros sem barras e com rótulo próprio, textura nas despesas, legenda, tooltip em pt-BR e navegação pelo teclado.
+- Gráfico de rosca das despesas por categoria, com o total no centro, legenda interativa (mouse, foco, Enter para fixar, Esc para desfazer), tooltip, categoria única e estado vazio.
+- "Ver dados em tabela": alterna o gráfico de fluxo com a tabela da 03-B. Abaixo de 640px a tabela vira uma lista empilhada, sem rolagem horizontal.
+- Faixa de atenção financeira logo abaixo do período, antes dos indicadores: compromissos vencidos, recebimentos atrasados, vencimentos nos próximos 7 dias ou "Nenhuma pendência", com a data de avaliação explícita (retrato do último dia nos meses passados, "hoje" nos futuros) e link para os vencimentos.
+- `attention` no `DashboardData` e o seletor `selectAttention`, que resume a lista de vencimentos pelos status já calculados pelo motor.
+- Próximos vencimentos com os 5 primeiros visíveis e "Ver mais N vencimentos" / "Mostrar menos" (`aria-expanded`, foco no primeiro item revelado, recolhe ao trocar de período).
+- Tokens `--chart-1` a `--chart-6`, `--chart-income` e `--chart-expense` nos dois temas, validados para daltonismo e contraste.
+- `formatCompactCurrencyFromCents` ("R$ 5 mil") para eixos de gráfico.
+- ADR-015 (gráficos, faixa de atenção e refinamento do dashboard) e ADR-016 (correção de segurança do `cross-spawn`).
+- Página interna `/design-system/dashboard-states` (só em `next dev`) com fixtures isoladas de estados-limite (`demo/edge-cases.ts`): mês sem despesas, categoria única e nenhum compromisso.
+- Testes: 45 unitários novos (469 no total), incluindo `.test.tsx` com renderização estática, e `tests/browser/dashboard-charts.spec.ts` (gráficos x DTO, meses parciais, futuros e sem histórico, rosca, tooltips, alternativas textuais, faixa de atenção, vencimentos, ocultação em SVG e tooltips, persistência, contraste medido nos dois temas, teclado, `prefers-reduced-motion` e as cinco larguras), mais `tests/browser/dashboard-states.spec.ts` (estados-limite no navegador) e uma jornada completa com valores ocultos (recarregar, trocar período, tooltips, teclado e tema).
+
+**Alterado**
+
+- Hierarquia do dashboard: faixa de atenção → indicadores → gráficos → resultado do mês (agora uma faixa horizontal) → transações e vencimentos → posição. Colunas sem altura forçada e posição em duas pilhas independentes no desktop. No desktop, a página ficou cerca de 400px mais curta mesmo com os gráficos.
+- Barra de período numa linha só, cabeçalho mais próximo, espaçamentos verticais e internos menores (seções, indicadores, contas e cartões).
+- Legibilidade: datas, descrições, nomes de contas, situação dos vencimentos e explicações dos indicadores em 14px. Nomes longos quebram linha em vez de serem cortados e os valores ficam alinhados à direita.
+- Larguras validadas nos testes de navegador: 360, 390, 768, 1280 e 1920px.
+- Testes da 03-B ajustados ao novo comportamento: ordem dos títulos (nova faixa), lista de vencimentos recolhida, tabela do fluxo atrás do botão e lista empilhada em 360px. O teste do `Select` pelo teclado passou a esperar o foco na opção antes de usar as setas (havia uma condição de corrida que aparecia sob carga). Nenhum teste foi removido.
+- As capturas de revisão incluem a primeira tela, um mês passado e os valores ocultos.
+
+**Segurança**
+
+- `cross-spawn` 7.0.6 → **7.1.2** (dependência de desenvolvimento, via ESLint), corrigindo GHSA-ghv9-86vm-4v8m (CVE-2026-137199), GHSA-m6qr-m48x-3xhh (CVE-2026-137198) e GHSA-w3gc-668g-rf8f (CVE-2026-137197). Atualização pontual do lockfile, sem `overrides` e sem mudar o `package.json` (ADR-016). Risco residual documentado: a cópia compilada dentro do `next@16.4.6`, usada só pela linha de comando do Next.
+
+**Corrigido**
+
+- Em 768px, com o texto mais longo do mês futuro, o filtro de período encolhia e o indicador de carregamento saía 11px da tela (encontrado pelo teste de responsividade).
+
+**Verificado**
+
+- `npm run check` (typecheck, lint, format:check e 469 testes unitários) e `npm run build` aprovados.
+- 138 testes de navegador aprovados (duas rodadas completas seguidas): os 84 anteriores (alguns ajustados) e 54 novos.
+- `npm audit` e `npm audit --omit=dev`: 0 vulnerabilidades. `npm ci` reproduz a instalação a partir do lockfile.
+
+### Etapa 03-B — Interface e filtros
+
+**Adicionado**
+
+- `/dashboard` com a visão geral do mês, montada só a partir do `DashboardData` (ADR-014):
+  - cabeçalho com o selo "Dados demonstrativos", a data de referência, a situação do mês e o filtro de período (Select + mês anterior e próximo);
+  - quatro indicadores (saldo consolidado, receitas e despesas realizadas e próxima fatura), com comparações só quando o motor as calculou e o previsto separado do realizado;
+  - resultado do mês, fluxo dos seis meses em tabela e despesas por categoria em lista (as áreas que recebem os gráficos na etapa 03-C);
+  - transações recentes, com link para `/transactions`, e próximos vencimentos, sem ações de pagamento;
+  - contas (com instituição fictícia), cartões (fatura atual, vencimento, limite utilizado), metas e a seção "Posição financeira", com o patrimônio líquido simplificado e o aviso do que ele ainda não inclui.
+- Período na URL (`?period=AAAA-MM`): histórico do navegador, recarregar e compartilhar funcionam. Um período inválido mostra o mês de referência com um aviso, sem redirecionar.
+- Troca de mês em transição: o conteúdo atual fica esmaecido e `aria-busy` até o novo chegar, sem esqueleto e sem salto de layout. A primeira carga usa um esqueleto com a mesma grade.
+- `src/lib/format.ts`: datas em pt-BR sem `Date` nem fuso (`formatMonthYear` "Novembro de 2026", `formatDate` "26/11/2026", `formatDayMonth` "05 dez", `formatMonthShort` "Nov/26", `formatShortDate` "26/10").
+- `features/dashboard/lib/presentation.ts`: textos de interface derivados do DTO (comparações, situação dos vencimentos, tipos de lançamento e de conta, metas), sem valores monetários.
+- Campo `institution` nas contas (nulo para dinheiro em espécie), com nomes claramente fictícios ("Banco Exemplo", "Cooperativa Exemplo").
+- ADR-014 (interface do dashboard: período, carregamento, estados vazios e posição financeira).
+- 24 testes unitários novos (424 no total) e `tests/browser/dashboard.spec.ts`, que compara a tela com o DTO calculado pelo próprio motor: período e URL, histórico, períodos inválidos, estados vazios e mês futuro, ocultação de valores (texto, atributos e árvore de acessibilidade), 360/768/1280/1920px nos dois temas, tokens de tema e teclado.
+
+**Alterado**
+
+- `SummaryCard` aceita `cents: null` com um `emptyText`, para não mostrar "R$ 0,00" quando não há valor realizado.
+- Os testes genéricos de tema e de teclado passaram de `/dashboard` para `/settings`, uma página estável que não depende de dados. Nenhum teste foi removido.
+- As capturas de revisão visual passam a incluir o dashboard (mês atual e mês futuro).
+
+**Verificado**
+
+- `npm run check` (typecheck, lint, format:check e 424 testes unitários) e `npm run build` aprovados. `/dashboard` é gerada como Partial Prerender.
+- 84 testes de navegador aprovados: os 46 anteriores e 38 novos.
+
+### Etapa 03-A — Motor financeiro e dados demonstrativos
+
+**Adicionado**
+
+- Módulo `src/features/dashboard/`, com a fronteira entre obtenção de dados, cálculo e apresentação (ADR-011):
+  - modelo dos dados de origem (`FinanceDataset`) e DTO serializável para os componentes (`DashboardData`);
+  - fronteira de obtenção `getDashboardData` (`server-only`, `React.cache`), o único ponto que a Fase 4 troca pelo banco;
+  - regras puras de período, livro-razão (saldos, receitas, despesas, dívida dos cartões, patrimônio líquido), faturas e compromissos;
+  - seletores dos indicadores, do fluxo de seis meses, das despesas por categoria, das transações recentes, dos próximos vencimentos e da posição de contas, cartões e metas.
+- Cenário demonstrativo determinístico de dezembro/2025 a dezembro/2026, só com nomes fictícios. São 360 lançamentos e 90 compromissos, gerados por tabelas explícitas. A data de referência (26/11/2026) e o intervalo navegável ficam numa configuração exclusiva da demonstração (`demo/config.ts`).
+- `src/lib/money.ts`: soma, adição e subtração em centavos com BigInt e `RangeError` fora do intervalo seguro, percentuais pelo método do maior resto e variação percentual.
+- `src/lib/dates.ts`: datas de calendário e meses sem fuso, com aritmética só de inteiros (virada de mês e de ano, anos bissextos, dia 31 limitado ao fim do mês).
+- ADR-011 (fronteira de dados e fonte demonstrativa), ADR-012 (critério temporal e regras de cálculo) e ADR-013 (regra provisória de faturas, a revisar na Fase 7).
+- 288 testes unitários novos, entre eles as verificações cruzadas entre indicadores nos 13 meses da demonstração.
+
+**Alterado**
+
+- ROADMAP: a Fase 3 passa a descrever o escopo real (dashboard financeiro, sem autenticação simulada) e é dividida nas etapas 03-A a 03-D.
+- `src/features/README.md`, `docs/ARCHITECTURE.md` e `CLAUDE.md`: estrutura da feature do dashboard e uso de `money.ts` e `dates.ts`.
+
+**Verificado**
+
+- `npm run check` (typecheck, lint, format:check e 400 testes unitários) e `npm run build` aprovados.
+- 46 testes de navegador da Fase 2 aprovados, sem regressão.
+- Mutações propositais nas regras (pagamento de fatura contado como despesa, ciclo de fatura incluindo o dia do fechamento) derrubam os testes. Os arquivos foram restaurados em seguida.
+
 ## [0.2.0] — 2026-11-26
 
 Fase 2 — Design System concluída.

@@ -2,7 +2,8 @@ import { expect, type Page } from "@playwright/test";
 
 /* Utilitários compartilhados dos testes de navegador. */
 
-export const WIDTHS = [360, 768, 1280, 1920] as const;
+/** Larguras validadas (ADR-015): celular pequeno e comum, tablet, notebook e desktop. */
+export const WIDTHS = [360, 390, 768, 1280, 1920] as const;
 
 export const APP_ROUTES = [
   { path: "/dashboard", title: "Visão geral" },

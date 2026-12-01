@@ -1,6 +1,6 @@
 # Design System — Aurum Finances
 
-> Status: **Fase 2 concluída (v0.2.0).** Tokens, temas, componentes base (shadcn/ui + Radix), App Shell e componentes financeiros implementados. A vitrine fica em `/design-system`, disponível apenas em desenvolvimento.
+> Status: **v0.3.0.** Tokens, temas, componentes base (shadcn/ui + Radix), App Shell e componentes financeiros (Fase 2), mais os tokens e as peças de gráfico do dashboard (Fase 3). A vitrine fica em `/design-system`, disponível apenas em desenvolvimento.
 
 ## Direção visual
 
@@ -84,6 +84,34 @@ Verificado automaticamente em `tests/unit/design-tokens.test.ts`, que lê o `glo
 - `primary` (`#753951`) **não** deve ser usado como cor de texto sobre fundo escuro. No escuro ele serve apenas como fundo de botão, sempre com `primary-foreground`.
 - `border` é decorativo (divisores). Para o contorno de controles interativos, use `input`.
 
+### Gráficos
+
+Tokens próprios para marcas de gráfico (barras, fatias), definidos nos dois temas (ADR-015). **Não use as cores de gráfico como cor de texto:** rótulos, valores e legendas usam os tokens de texto, e a cor aparece só na marca ao lado (bolinha, quadrado).
+
+| Token           | Escuro    | Claro     | Uso                           | Contraste com `surface` (escuro / claro) |
+| --------------- | --------- | --------- | ----------------------------- | ---------------------------------------- |
+| `chart-1`       | `#94548A` | `#9B4569` | 1ª fatia (rosé da marca)      | 3.2:1 / 6.1:1                            |
+| `chart-2`       | `#4D94DC` | `#2F7FC1` | 2ª fatia (azul)               | 5.4:1 / 4.3:1                            |
+| `chart-3`       | `#C4943A` | `#C28A1E` | 3ª fatia (dourado)            | 6.2:1 / 3.0:1                            |
+| `chart-4`       | `#1C9587` | `#00968A` | 4ª fatia (verde-azulado)      | 4.6:1 / 3.7:1                            |
+| `chart-5`       | `#CA7443` | `#D4672F` | 5ª fatia (laranja)            | 5.0:1 / 3.6:1                            |
+| `chart-6`       | `#9583EC` | `#7458D6` | 6ª fatia (violeta)            | 5.5:1 / 5.1:1                            |
+| `chart-income`  | `#45B57E` | `#1D7348` | Barras de receita             | 6.7:1 / 5.8:1                            |
+| `chart-expense` | `#C4404F` | `#E0707A` | Barras de despesa (+ textura) | 3.4:1 / 3.1:1                            |
+
+Como a paleta foi validada (verificador de paleta categórica: faixa de luminosidade, croma mínimo, separação sob protanopia, deuteranopia e tritanopia, distância mínima com visão normal e >= 3:1 contra a superfície):
+
+- **A ordem faz parte da validação.** Numa rosca, a última fatia encosta na primeira. Por isso cada prefixo da paleta (2 a 6 fatias) foi validado com o par que fecha o círculo, nos dois temas. O rosé escuro é mais fechado que o `accent` justamente para se separar do verde-azulado e do laranja sob deuteranopia. Não reordene nem acrescente cores: uma 7ª categoria vira "Outros" (já é a regra do motor).
+- **Receita e despesa não dependem só de verde e vermelho.** `success` e `danger` puros quase se confundem sob deuteranopia (ΔE 3–5), então as barras usam um par com luminosidades bem diferentes e as despesas têm textura de listras a 45°. A legenda e o tooltip dão o nome de cada série.
+- Uma combinação ficou na faixa de alerta (ΔE entre 6 e 8 sob deuteranopia, com 4 fatias no escuro). Ela é aceitável porque há codificação secundária: o vão de 2px na cor da superfície entre as fatias e a legenda com nome e percentual.
+- Os contrastes acima ficam em `tests/unit/design-tokens.test.ts` (>= 3:1, critério 1.4.11).
+
+Peças dos gráficos (`features/dashboard/components/chart-parts.tsx`): `SensitiveSvgText` (texto de eixo que respeita a ocultação), `ChartTooltipBox` (tooltip em `surface-elevated`) e `LegendSwatch`.
+
+### Estados translúcidos
+
+Também verificados em `design-tokens.test.ts`, compondo a opacidade sobre a superfície: `text-foreground/80` (tipo do lançamento), texto sobre `bg-muted/60` (caixas de destaque) e sobre `bg-highlight/60` (mês selecionado na tabela), e o eixo do gráfico sobre a faixa `highlight` do mês selecionado. Todos >= 4.5:1. Os testes de navegador (`dashboard-charts.spec.ts`) medem o contraste final dos elementos modificados, já renderizados, nos dois temas.
+
 ### Valores financeiros e cor
 
 A cor nunca é o único indicador. Valores positivos e negativos levam sinal (`+` / `−`, com o sinal de menos tipográfico U+2212), ícone e rótulo, para atender pessoas com daltonismo.
@@ -161,13 +189,13 @@ Gerados com o CLI do shadcn/ui (base Radix) e personalizados com os tokens do Au
 
 ### Financeiros (`src/components/finance/`)
 
-| Componente               | Uso                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------ |
-| `Money`                  | Valor em centavos inteiros. `signDisplay`, `tone`. Quebra só entre grupos de milhar. |
-| `FlowIndicator`          | Receita (+), despesa (−) ou transferência (sem sinal), com ícone e rótulo.           |
-| `SummaryCard`            | Rótulo + valor em destaque + rodapé. Tamanho do valor acompanha a largura do card.   |
-| `ProgressBar`            | Meta (`goal`) ou limite (`limit`), com status textual e `role="progressbar"`.        |
-| `ValuesVisibilityToggle` | Liga/desliga a ocultação (`aria-pressed`). Variante ícone (header) ou botão.         |
+| Componente               | Uso                                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Money`                  | Valor em centavos inteiros. `signDisplay`, `tone`. Quebra só entre grupos de milhar.                                                                                  |
+| `FlowIndicator`          | Receita (+), despesa (−) ou transferência (sem sinal), com ícone e rótulo.                                                                                            |
+| `SummaryCard`            | Rótulo + valor em destaque + rodapé. Tamanho do valor acompanha a largura do card. Com `cents: null`, mostra `emptyText` (ex.: "Nada realizado") em vez de "R$ 0,00". |
+| `ProgressBar`            | Meta (`goal`) ou limite (`limit`), com status textual e `role="progressbar"`.                                                                                         |
+| `ValuesVisibilityToggle` | Liga/desliga a ocultação (`aria-pressed`). Variante ícone (header) ou botão.                                                                                          |
 
 ### Estados (`src/components/feedback/`)
 
@@ -175,7 +203,7 @@ Gerados com o CLI do shadcn/ui (base Radix) e personalizados com os tokens do Au
 
 ## Ocultação de valores financeiros
 
-A ocultação serve para usar o Aurum em público sem expor números na tela. **Ela é apenas visual e não é um mecanismo de segurança ou de controle de acesso:** os valores continuam no HTML e qualquer pessoa com acesso ao navegador pode exibi-los de novo.
+A ocultação serve para usar o Aurum em público sem expor números na tela. **Ela é apenas visual e não é um mecanismo de segurança ou de controle de acesso:** os valores continuam no HTML (e no payload que o servidor envia), e qualquer pessoa com acesso ao navegador pode exibi-los de novo. Nunca use a ocultação para proteger dados de quem não deveria vê-los. Isso cabe à autenticação e ao isolamento por `userId` (Fase 5).
 
 Como funciona (ADR-008):
 
@@ -188,14 +216,18 @@ Regras para quem cria componentes:
 - Valor monetário só aparece via `Money`. Nunca em `title`, `aria-label`, `aria-valuetext`, tooltip ou texto solto.
 - O nome acessível de cards e seções vem do rótulo, nunca do valor.
 - A `ProgressBar` expõe em `aria-valuetext` só o percentual e o status. **Percentuais continuam visíveis** com a ocultação ativa, porque não são valores monetários.
+- **Gráficos (ADR-015):** texto de valor dentro de SVG usa `SensitiveSvgText` (valor e máscara com `data-sensitive`, o mesmo CSS do `Money`). Tooltips, centros e legendas usam o próprio `Money`. Barras e fatias continuam visíveis: com a ocultação, o gráfico mostra proporções e tendências, não valores. `<title>` e `<desc>` do SVG nunca levam valores.
 
 ## Acessibilidade
 
 - `lang="pt-BR"`, HTML semântico e landmarks (`header`, `nav` nomeadas, `main`).
 - Link "Pular para o conteúdo" como primeiro elemento focável.
 - Foco visível global (`:focus-visible` com `outline-ring`, offset de 2px), com contraste >= 3:1 nos dois temas.
+- O foco nunca fica embaixo do cabeçalho fixo: `scroll-padding-top` no `<html>` (WCAG 2.2, 2.4.11; ADR-017).
 - Modais e menus com gerenciamento de foco do Radix.
-- `prefers-reduced-motion` respeitado globalmente.
+- `prefers-reduced-motion` respeitado globalmente (CSS) e nos gráficos (o Recharts desliga a animação com `isAnimationActive="auto"`).
+- Gráficos têm alternativa textual: a tabela do fluxo ("Ver dados em tabela", empilhada abaixo de 640px) e a legenda da rosca, que traz nome, valor e percentual de cada fatia.
+- Legibilidade: textos de apoio que a pessoa precisa ler (datas, descrições, nomes de contas, situação de vencimentos, explicações) usam `text-sm` (14px). `text-xs` (12px) fica para selos, rótulos de eixo e notas curtas. Nomes longos quebram linha em vez de serem cortados, e valores monetários ficam numa coluna própria à direita.
 - Elementos decorativos com `aria-hidden="true"`.
 
 ## Página de demonstração (`/design-system`)
@@ -204,13 +236,14 @@ Recurso interno de desenvolvimento: tipografia, cores, botões, formulários, ta
 
 - Disponível só com `npm run dev` (<http://localhost:3000/design-system>), e também linkada em **Configurações** no desenvolvimento.
 - Em produção responde **404**, tem `noindex` e não aparece em nenhuma navegação.
+- **`/design-system/dashboard-states`** (mesmas regras): o dashboard com fixtures de estados-limite (mês sem despesas, categoria única, nenhum compromisso), para revisar e testar no navegador estados que o cenário demonstrativo não tem (ADR-015).
 
 ## Testes e validação
 
-| Comando                | O que verifica                                                                                                                                                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run test`         | Vitest (Node): formatação monetária, progresso, preferências, script do `<head>`, contraste dos tokens, navegação.                                                                                                     |
-| `npm run test:browser` | Playwright (Chromium): App Shell em 360/768/1280/1920 px nos dois temas, ausência de scroll horizontal, navegação, sidebar, menu mobile, teclado, temas, preferências, ocultação de valores e valores longos em 360px. |
+| Comando                | O que verifica                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test`         | Vitest (Node): formatação monetária, progresso, preferências, script do `<head>`, contraste dos tokens (inclusive gráficos e estados translúcidos), navegação, motor e textos do dashboard, renderização estática de estados do dashboard.                                                                                                                                            |
+| `npm run test:browser` | Playwright (Chromium): App Shell e dashboard em 360/390/768/1280/1920 px nos dois temas (Chromium), cenários representativos no Firefox e no WebKit, ausência de scroll horizontal, navegação, sidebar, menu mobile, teclado, temas, preferências, ocultação de valores (inclusive em gráficos e SVG), gráficos x DTO, faixa de atenção, contraste medido e `prefers-reduced-motion`. |
 
 Para reproduzir a validação de navegador:
 

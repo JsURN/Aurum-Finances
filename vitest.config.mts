@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vitest/config";
 
-// Testes unitários de funções puras, em ambiente Node (sem DOM real).
+// Testes unitários em ambiente Node (sem DOM real).
 export default defineConfig({
   resolve: {
     alias: {
@@ -11,7 +11,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/unit/**/*.test.ts"],
+    // .tsx: renderização estática (react-dom/server) de estados que o cenário
+    // demonstrativo não tem, como "sem pendências" e categoria única.
+    include: ["tests/unit/**/*.test.ts", "tests/unit/**/*.test.tsx"],
     restoreMocks: true,
     unstubGlobals: true,
   },

@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
+/*
+ * Temas da interface. Os testes genéricos usam /settings, uma página estável que
+ * não depende de dados; o comportamento dos temas no dashboard está em
+ * dashboard.spec.ts.
+ */
+
 import {
   KEYS,
   captureFirstPaintState,
@@ -21,7 +27,7 @@ test.describe("Temas", () => {
   test("o tema escuro é o padrão desde a primeira pintura", async ({ page }) => {
     await captureFirstPaintState(page);
     await page.emulateMedia({ colorScheme: "light" });
-    await page.goto("/dashboard");
+    await page.goto("/settings");
 
     expect(await readFirstPaintState(page)).toMatchObject({ dark: true, themeColor: DARK_COLOR });
   });
@@ -29,7 +35,7 @@ test.describe("Temas", () => {
   test("a escolha persiste após recarregar, sem flash", async ({ page }) => {
     const errors = collectErrors(page);
     await captureFirstPaintState(page);
-    await page.goto("/dashboard");
+    await page.goto("/settings");
 
     await chooseTheme(page, "Claro");
     expect(await readRootState(page)).toMatchObject({ dark: false, themeColor: LIGHT_COLOR });
@@ -49,7 +55,7 @@ test.describe("Temas", () => {
     await seedStorage(page, { [KEYS.theme]: "system" });
     await captureFirstPaintState(page);
     await page.emulateMedia({ colorScheme: "light" });
-    await page.goto("/dashboard");
+    await page.goto("/settings");
     expect(await readFirstPaintState(page)).toMatchObject({ dark: false, themeColor: LIGHT_COLOR });
 
     await page.emulateMedia({ colorScheme: "dark" });
@@ -64,8 +70,8 @@ test.describe("Temas", () => {
   test("sincroniza o tema entre abas", async ({ context }) => {
     const first = await context.newPage();
     const second = await context.newPage();
-    await first.goto("/dashboard");
-    await second.goto("/settings");
+    await first.goto("/settings");
+    await second.goto("/transactions");
 
     await chooseTheme(first, "Claro");
     await expect.poll(() => readRootState(second)).toMatchObject({ dark: false });
@@ -90,7 +96,7 @@ test.describe("Temas", () => {
       [KEYS.values]: "1",
     });
     await captureFirstPaintState(page);
-    await page.goto("/dashboard");
+    await page.goto("/settings");
 
     expect(await readFirstPaintState(page)).toMatchObject({
       dark: true,
@@ -111,7 +117,7 @@ test.describe("Temas", () => {
       });
     });
     await captureFirstPaintState(page);
-    await page.goto("/dashboard");
+    await page.goto("/settings");
 
     expect(await readFirstPaintState(page)).toMatchObject({ dark: true, values: "visible" });
 

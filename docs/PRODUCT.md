@@ -21,6 +21,17 @@ Pessoas físicas no Brasil que:
 4. **Calma visual.** Interface minimalista, com hierarquia tipográfica forte e cor usada com intenção.
 5. **Acessível e responsivo.** Funciona bem no celular, no teclado e com leitores de tela.
 
+## Estado atual (v0.3.0)
+
+O **dashboard** está pronto, com um cenário demonstrativo fictício e determinístico (data de referência fixa em 26/11/2026). Ele já aplica as regras de negócio essenciais abaixo: centavos inteiros, compra no cartão como despesa, pagamento de fatura como transferência e previsto separado de realizado.
+
+- **Período:** meses encerrados, o mês atual (realizado só até a data de referência, comparado com o mesmo intervalo do mês anterior) e um mês futuro (só compromissos previstos, nada "realizado").
+- **Alertas:** a faixa de atenção mostra compromissos vencidos e os vencimentos dos próximos 7 dias, sempre dizendo em que data a situação foi avaliada. Num mês encerrado ela é um retrato histórico, não uma pendência atual.
+- **Gráficos:** fluxo de seis meses (barras) e despesas por categoria (rosca), com tooltips, teclado e alternativa em tabela ou lista.
+- **Privacidade visual:** a ocultação de valores troca os números por uma máscara em todo o dashboard, inclusive nos gráficos, mantendo proporções e percentuais. **É privacidade visual para usar o app em público, não um mecanismo de segurança:** os valores continuam no HTML.
+
+**Ainda não existe:** banco de dados, login, cadastro ou edição de lançamentos, pagamento de contas e integração bancária. O patrimônio líquido é simplificado (só contas e cartões).
+
 ## Módulos planejados
 
 | Módulo                   | Descrição                                                     |

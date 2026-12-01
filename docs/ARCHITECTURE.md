@@ -309,7 +309,23 @@ app  ──►  features  ──►  components · lib · config
   - **Não** migrar para o 8.0 (major, exige Node 22.13+ e muda a API).
   - Recharts 3.10.1 e react-is 19.3.0 continuam como estão.
 - **Verificação:** só a entrada do `cross-spawn` mudou no lockfile (versão, URL e integridade). O `npm ci` reproduz a instalação. `npm audit` e `npm audit --omit=dev` dão 0 vulnerabilidades, e nenhuma cópia instalada do `cross-spawn` (`node_modules/`) é anterior ao 7.1.2.
+- **Reverificado em 2026-12-01 (Fase 3, etapa 03-D):** `npm audit` e `npm audit --omit=dev` sem vulnerabilidades. `cross-spawn` continua no 7.1.2. A `latest` do Next continua 16.4.6; acima dela só há 16.5.0 em canary, preview e RC, que não são versões estáveis. Por isso não houve atualização.
 - **Risco residual (documentado):** o `next@16.4.6` traz uma cópia **compilada** do `cross-spawn` em `next/dist/compiled/cross-spawn`, que o `npm audit` não enxerga. Pelo código, ela é da linha 7.0.3/7.0.4, anterior às correções. Ela é usada só por comandos de linha de comando do Next (`next info`, `next test`, `next upgrade`, o instalador de dependências e o TypeScript CLI), com argumentos do próprio desenvolvedor, e não pelo servidor que atende as requisições. Não dá para corrigi-la pelo lockfile nem por `overrides`, e o 16.4.6 é a versão mais recente do Next. **Ação:** acompanhar as versões do Next e atualizar quando uma delas trouxer o `cross-spawn` corrigido.
+
+### ADR-017 — Finalização da Fase 3: compatibilidade, acessibilidade, desempenho e instalação
+
+- **Status:** aceito (Fase 3, etapa 03-D, 2026-12-01)
+- **Contexto:** antes da v0.3.0, a fase foi revisada como um todo: arquitetura, instalação limpa, outros navegadores, acessibilidade (WCAG 2.2 AA como referência), desempenho e segurança.
+- **Decisão:**
+  - **Navegadores.** A suíte completa continua no Chromium. Os projetos `firefox` e `webkit` do Playwright rodam só `tests/browser/cross-browser.spec.ts`, com cenários representativos (landing → dashboard, filtro, gráficos, tooltips, alternativa textual, ocultação, tema, 360/390/1280px e teclado), para não multiplicar a suíte. WebKit no Playwright não equivale ao Safari em aparelhos reais.
+  - **Foco nunca embaixo do cabeçalho fixo** (WCAG 2.2, 2.4.11). `scroll-padding-top: 5rem` no `<html>`: ao rolar até um elemento focado ou uma âncora, o navegador desconta a altura do cabeçalho. Antes, voltando com Shift+Tab em 1280px, botões da legenda da rosca ficavam inteiros embaixo dele. O `scroll-mt-20` da seção de vencimentos saiu, porque somaria ao novo espaçamento.
+  - **Seletor de período em 360px.** O indicador de carregamento passou da linha dos botões para a linha do rótulo "Período", em um espaço reservado do mesmo tamanho do texto. O Select ganhou 28px (de 170 para 198px) e nenhum nome de mês é mais cortado. Não foi preciso abreviar.
+  - **`server-only`** é importado por `get-dashboard-data.ts` sem estar no `package.json`. A documentação do Next 16 diz que instalá-lo é opcional: o Next fornece o módulo. Ele continua sem declaração, para não acrescentar uma dependência desnecessária.
+  - **Tipagem:** casts trocados por type guards nos callbacks do Recharts (`isYearMonth`) e por uma cópia (`[...slices]`) onde só removiam o `readonly`. O único cast restante é o `payload` do tooltip da rosca, que o Recharts tipa como `any`.
+- **Consequências:**
+  - Verificações sem novas dependências: o grafo de importações foi analisado com o TypeScript do projeto (sem ciclos em 117 arquivos), e o axe-core 4.14.1 foi baixado à parte e injetado só durante a auditoria (0 violações). Os itens que o axe não consegue avaliar (contraste de texto em SVG e sobre o gráfico) são medidos pelos testes de navegador.
+  - Desempenho medido em produção local (detalhes no CHANGELOG da 0.3.0). O Recharts (com d3) é o maior chunk de JavaScript do app: 423 KB brutos, 122 KB em gzip. Não houve otimização especulativa (ex.: carregar os gráficos sob demanda), porque as métricas medidas não indicaram problema.
+  - As páginas internas (`/design-system` e `/design-system/dashboard-states`) respondem 404 em produção e têm `noindex`. O payload do 404 ainda contém o título estático delas (ex.: "Estados do dashboard · Aurum Finances"), mas nenhum conteúdo nem dado das fixtures.
 
 ## Segurança (diretrizes)
 

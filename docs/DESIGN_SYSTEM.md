@@ -1,6 +1,6 @@
 # Design System — Aurum Finances
 
-> Status: **Fase 2 concluída (v0.2.0).** Tokens, temas, componentes base (shadcn/ui + Radix), App Shell e componentes financeiros implementados. A vitrine fica em `/design-system`, disponível apenas em desenvolvimento.
+> Status: **v0.3.0.** Tokens, temas, componentes base (shadcn/ui + Radix), App Shell e componentes financeiros (Fase 2), mais os tokens e as peças de gráfico do dashboard (Fase 3). A vitrine fica em `/design-system`, disponível apenas em desenvolvimento.
 
 ## Direção visual
 
@@ -203,7 +203,7 @@ Gerados com o CLI do shadcn/ui (base Radix) e personalizados com os tokens do Au
 
 ## Ocultação de valores financeiros
 
-A ocultação serve para usar o Aurum em público sem expor números na tela. **Ela é apenas visual e não é um mecanismo de segurança ou de controle de acesso:** os valores continuam no HTML e qualquer pessoa com acesso ao navegador pode exibi-los de novo.
+A ocultação serve para usar o Aurum em público sem expor números na tela. **Ela é apenas visual e não é um mecanismo de segurança ou de controle de acesso:** os valores continuam no HTML (e no payload que o servidor envia), e qualquer pessoa com acesso ao navegador pode exibi-los de novo. Nunca use a ocultação para proteger dados de quem não deveria vê-los. Isso cabe à autenticação e ao isolamento por `userId` (Fase 5).
 
 Como funciona (ADR-008):
 
@@ -223,6 +223,7 @@ Regras para quem cria componentes:
 - `lang="pt-BR"`, HTML semântico e landmarks (`header`, `nav` nomeadas, `main`).
 - Link "Pular para o conteúdo" como primeiro elemento focável.
 - Foco visível global (`:focus-visible` com `outline-ring`, offset de 2px), com contraste >= 3:1 nos dois temas.
+- O foco nunca fica embaixo do cabeçalho fixo: `scroll-padding-top` no `<html>` (WCAG 2.2, 2.4.11; ADR-017).
 - Modais e menus com gerenciamento de foco do Radix.
 - `prefers-reduced-motion` respeitado globalmente (CSS) e nos gráficos (o Recharts desliga a animação com `isAnimationActive="auto"`).
 - Gráficos têm alternativa textual: a tabela do fluxo ("Ver dados em tabela", empilhada abaixo de 640px) e a legenda da rosca, que traz nome, valor e percentual de cada fatia.
@@ -239,10 +240,10 @@ Recurso interno de desenvolvimento: tipografia, cores, botões, formulários, ta
 
 ## Testes e validação
 
-| Comando                | O que verifica                                                                                                                                                                                                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run test`         | Vitest (Node): formatação monetária, progresso, preferências, script do `<head>`, contraste dos tokens (inclusive gráficos e estados translúcidos), navegação, motor e textos do dashboard, renderização estática de estados do dashboard.                                                                                |
-| `npm run test:browser` | Playwright (Chromium): App Shell e dashboard em 360/390/768/1280/1920 px nos dois temas, ausência de scroll horizontal, navegação, sidebar, menu mobile, teclado, temas, preferências, ocultação de valores (inclusive em gráficos e SVG), gráficos x DTO, faixa de atenção, contraste medido e `prefers-reduced-motion`. |
+| Comando                | O que verifica                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test`         | Vitest (Node): formatação monetária, progresso, preferências, script do `<head>`, contraste dos tokens (inclusive gráficos e estados translúcidos), navegação, motor e textos do dashboard, renderização estática de estados do dashboard.                                                                                                                                            |
+| `npm run test:browser` | Playwright (Chromium): App Shell e dashboard em 360/390/768/1280/1920 px nos dois temas (Chromium), cenários representativos no Firefox e no WebKit, ausência de scroll horizontal, navegação, sidebar, menu mobile, teclado, temas, preferências, ocultação de valores (inclusive em gráficos e SVG), gráficos x DTO, faixa de atenção, contraste medido e `prefers-reduced-motion`. |
 
 Para reproduzir a validação de navegador:
 

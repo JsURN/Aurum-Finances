@@ -48,7 +48,7 @@ export function DashboardSection({
       tabIndex={id ? -1 : undefined}
       role="region"
       aria-labelledby={headingId}
-      className={cn("scroll-mt-20 gap-4 py-4 sm:py-5", className)}
+      className={cn("gap-4 py-4 sm:py-5", className)}
     >
       <CardHeader className="gap-1">
         <CardTitle>

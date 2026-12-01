@@ -1,9 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /*
- * Validação de navegador da Fase 2 (layout, temas, preferências, teclado).
- * Como reproduzir: `npx playwright install chromium` (uma vez) e
+ * Validação de navegador (layout, temas, preferências, teclado, dashboard).
+ * Como reproduzir: `npx playwright install chromium firefox webkit` (uma vez) e
  * `npm run test:browser`. Detalhes em docs/DESIGN_SYSTEM.md.
+ *
+ * Projetos: "production" e "development" rodam no Chromium (suíte completa);
+ * "firefox" e "webkit" rodam só os cenários representativos de
+ * `cross-browser.spec.ts` contra o servidor de produção.
  *
  * Dois servidores:
  * - production: `next build` + `next start` (o app como será publicado).
@@ -22,6 +26,8 @@ const PROD_PORT = 3100;
 const DEV_PORT = 3000;
 // Specs das páginas que só existem em `next dev`.
 const DEV_ONLY_SPECS = /(design-system|dashboard-states)\.spec\.ts/;
+// Cenários representativos para Firefox e WebKit (a suíte completa roda no Chromium).
+const CROSS_BROWSER_SPEC = /cross-browser\.spec\.ts/;
 
 export default defineConfig({
   testDir: "./tests/browser",
@@ -38,13 +44,23 @@ export default defineConfig({
   projects: [
     {
       name: "production",
-      testIgnore: DEV_ONLY_SPECS,
+      testIgnore: [DEV_ONLY_SPECS, CROSS_BROWSER_SPEC],
       use: { baseURL: `http://localhost:${PROD_PORT}` },
     },
     {
       name: "development",
       testMatch: DEV_ONLY_SPECS,
       use: { baseURL: `http://localhost:${DEV_PORT}` },
+    },
+    {
+      name: "firefox",
+      testMatch: CROSS_BROWSER_SPEC,
+      use: { ...devices["Desktop Firefox"], baseURL: `http://localhost:${PROD_PORT}` },
+    },
+    {
+      name: "webkit",
+      testMatch: CROSS_BROWSER_SPEC,
+      use: { ...devices["Desktop Safari"], baseURL: `http://localhost:${PROD_PORT}` },
     },
   ],
   webServer: [

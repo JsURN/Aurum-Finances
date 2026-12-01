@@ -75,7 +75,7 @@ export function CategoryChart({ categories }: { categories: CategoryBreakdown })
               accessibilityLayer={false}
             >
               <Pie
-                data={slices as CategorySlice[]}
+                data={[...slices]}
                 dataKey="amountCents"
                 nameKey="name"
                 innerRadius="64%"

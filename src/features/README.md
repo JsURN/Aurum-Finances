@@ -4,9 +4,9 @@ Cada subpasta representa um **domínio de negócio** (ex.: `accounts`, `transact
 
 ## Features existentes
 
-| Feature     | Fase | Conteúdo                                                                            |
-| ----------- | ---- | ----------------------------------------------------------------------------------- |
-| `dashboard` | 3    | Motor financeiro, dados demonstrativos e interface do dashboard (ADR-011 a ADR-014) |
+| Feature     | Fase | Conteúdo                                                                                                                                                                                                                                         |
+| ----------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dashboard` | 3    | Motor financeiro, dados demonstrativos, interface, gráficos e alertas (ADR-011 a ADR-017). `demo/` tem o cenário demonstrativo (`build-demo-dataset.ts`) e as fixtures de estados-limite (`edge-cases.ts`, só para a página interna e os testes) |
 
 ## Estrutura de uma feature
 

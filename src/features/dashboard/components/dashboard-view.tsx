@@ -54,7 +54,7 @@ export async function DashboardView({ requestedPeriod }: DashboardViewProps) {
  * /design-system/dashboard-states (só em desenvolvimento) e os testes dela. Usa a
  * mesma composição do dashboard real; só a origem dos dados muda.
  */
-export async function DashboardEdgeCasesView({ requestedPeriod }: DashboardViewProps) {
+export function DashboardEdgeCasesView({ requestedPeriod }: DashboardViewProps) {
   const data = getEdgeCaseDashboard(
     typeof requestedPeriod === "string" ? requestedPeriod : undefined,
   );

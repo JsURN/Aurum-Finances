@@ -2,7 +2,22 @@
 
 Plataforma full stack moderna de gestão financeira pessoal: receitas e despesas, contas bancárias, cartões de crédito e parcelas, planejamento mensal, metas e investimentos, com uma interface premium em português brasileiro.
 
-> 🚧 **Em desenvolvimento.** Fases 1 (Fundação do projeto) e 2 (Design System) concluídas, versão **0.2.0**. Veja o [roadmap](docs/ROADMAP.md).
+> 🚧 **Em desenvolvimento.** Fases 1 (Fundação), 2 (Design System) e 3 (Dashboard financeiro) concluídas, versão **0.3.0**. Veja o [roadmap](docs/ROADMAP.md).
+
+## O que já funciona (v0.3.0)
+
+O **dashboard** (`/dashboard`) mostra um mês financeiro completo a partir de um **cenário demonstrativo fictício** (não há banco de dados nem login ainda):
+
+- filtro de período na URL (`?period=AAAA-MM`), com meses encerrados, o mês atual (realizado até a data de referência) e um mês futuro (só previsões);
+- faixa de atenção com compromissos vencidos e os vencimentos dos próximos 7 dias;
+- indicadores (saldo, receitas, despesas e próxima fatura), resultado do mês e posição financeira;
+- gráficos interativos (fluxo de seis meses em barras e despesas por categoria em rosca), com tooltips, teclado e alternativa em tabela;
+- transações recentes, próximos vencimentos, contas, cartões e metas;
+- **ocultação de valores** (privacidade visual em público), temas claro e escuro, layout de 360px a desktop.
+
+Os números vêm de um motor de cálculo em centavos inteiros, com datas sem fuso e sem dupla contagem (cartão, faturas e transferências). Detalhes e limitações em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (ADR-011 a ADR-017).
+
+> A ocultação de valores é **privacidade visual**, não segurança: os valores continuam no HTML da página.
 
 ## Stack
 
@@ -12,8 +27,9 @@ Plataforma full stack moderna de gestão financeira pessoal: receitas e despesas
 | Linguagem | TypeScript 6 (strict)                                               |
 | Estilo    | Tailwind CSS 4, tokens semânticos com dark/light, shadcn/ui (Radix) |
 | Ícones    | Lucide                                                              |
+| Gráficos  | Recharts 3                                                          |
 | Qualidade | ESLint 9, Prettier 3, Vitest 4, Playwright                          |
-| Planejado | Recharts, MySQL, Prisma, Auth.js, Zod                               |
+| Planejado | MySQL, Prisma, Auth.js, Zod                                         |
 
 As versões e os motivos de cada uma estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#adr-003--versões-fixadas-e-incompatibilidades-conhecidas).
 
@@ -33,7 +49,9 @@ cp .env.example .env   # ainda opcional
 npm run dev
 ```
 
-Acesse <http://localhost:3000> e use o botão **Acessar plataforma** para entrar nas páginas internas (<http://localhost:3000/dashboard>). O logotipo do menu leva de volta à página inicial. A vitrine do Design System (só em desenvolvimento) fica em <http://localhost:3000/design-system>.
+Para os testes de navegador, instale os navegadores do Playwright uma vez: `npx playwright install chromium firefox webkit`. Não rode `npm ci` com o `npm run dev` aberto na mesma pasta (no Windows, arquivos nativos em uso fazem a instalação falhar no meio).
+
+Acesse <http://localhost:3000> e use o botão **Acessar plataforma** para entrar nas páginas internas (<http://localhost:3000/dashboard>). O logotipo do menu leva de volta à página inicial. A vitrine do Design System (só em desenvolvimento) fica em <http://localhost:3000/design-system>, e os estados-limite do dashboard (fixtures de teste) em <http://localhost:3000/design-system/dashboard-states>. As duas respondem 404 em produção.
 
 ## Scripts
 
@@ -46,7 +64,7 @@ Acesse <http://localhost:3000> e use o botão **Acessar plataforma** para entrar
 | `npm run typecheck`               | Gera os tipos de rota do Next e roda `tsc --noEmit` |
 | `npm run format` / `format:check` | Prettier                                            |
 | `npm run test` / `test:watch`     | Testes unitários (Vitest)                           |
-| `npm run test:browser`            | Validação de navegador (Playwright, Chromium)       |
+| `npm run test:browser`            | Navegador (Playwright: Chromium + Firefox e WebKit) |
 | `npm run check`                   | typecheck + lint + format:check + test              |
 
 ## Estrutura

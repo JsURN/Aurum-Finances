@@ -14,7 +14,7 @@ import {
 } from "recharts";
 
 import { Money } from "@/components/finance/money";
-import type { CalendarDate, YearMonth } from "@/lib/dates";
+import { isYearMonth, type CalendarDate, type YearMonth } from "@/lib/dates";
 import { formatCompactCurrencyFromCents, formatMonthYear } from "@/lib/format";
 
 import type { CashFlowMonth } from "../types/dashboard";
@@ -74,7 +74,7 @@ function CashFlowTooltip({
 }: TooltipSlotProps & { points: ReadonlyMap<YearMonth, ChartPoint> }) {
   // Pelo rótulo (o mês), e não pelo payload: num mês sem barras (sem histórico ou
   // futuro) o Recharts entrega o payload vazio, mas o tooltip precisa explicar o mês.
-  const point = typeof label === "string" ? points.get(label as YearMonth) : undefined;
+  const point = isYearMonth(label) ? points.get(label) : undefined;
   if (!active || !point) return null;
   const { view } = point;
   return (
@@ -121,7 +121,8 @@ export function CashFlowChart({
   const last = data.at(-1);
 
   const renderMonthTick = ({ x, y, payload }: XAxisTickContentProps) => {
-    const point = byMonth.get(payload.value as YearMonth);
+    if (!isYearMonth(payload.value)) return null;
+    const point = byMonth.get(payload.value);
     if (!point) return null;
     const isSelected = point.month === selected;
     // Só o mês ("Jun"), para caber em 360px; o ano aparece no primeiro mês e em

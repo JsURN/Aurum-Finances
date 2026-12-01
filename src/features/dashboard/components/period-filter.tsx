@@ -22,6 +22,10 @@ import { usePeriodTransition } from "./period-transition";
  * anterior e seguinte. Os botões usam o valor otimista, então cliques seguidos
  * avançam um mês por clique mesmo antes de o servidor responder. Nas pontas do
  * intervalo, o botão fica desabilitado (e continua anunciado).
+ *
+ * O indicador de carregamento fica na linha do rótulo "Período", num espaço
+ * reservado (não empurra nada). Na linha dos botões ele tirava 28px do Select,
+ * e em 360px o nome do mês ("Novembro de 2026") era cortado (03-D).
  */
 
 type PeriodFilterProps = {
@@ -39,9 +43,24 @@ export function PeriodFilter({ options, className }: PeriodFilterProps) {
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <span id={labelId} className="text-xs font-medium text-muted-foreground">
-        Período
-      </span>
+      <div className="flex items-center gap-2">
+        <span id={labelId} className="text-xs font-medium text-muted-foreground">
+          Período
+        </span>
+        {/* Espaço reservado para o indicador: ele aparece sem empurrar nada. */}
+        <span
+          aria-hidden="true"
+          data-testid="period-loading"
+          className="inline-flex size-4 shrink-0 items-center justify-center"
+        >
+          <LoaderCircleIcon
+            className={cn(
+              "size-3.5 text-muted-foreground transition-opacity",
+              pending ? "animate-spin opacity-100 motion-reduce:animate-none" : "opacity-0",
+            )}
+          />
+        </span>
+      </div>
       <div className="flex min-w-0 items-center gap-2">
         <Button
           type="button"
@@ -82,19 +101,6 @@ export function PeriodFilter({ options, className }: PeriodFilterProps) {
         >
           <ChevronRightIcon aria-hidden="true" />
         </Button>
-
-        {/* Espaço reservado para o indicador: ele aparece sem empurrar nada. */}
-        <span
-          aria-hidden="true"
-          className="inline-flex size-5 shrink-0 items-center justify-center"
-        >
-          <LoaderCircleIcon
-            className={cn(
-              "size-4 text-muted-foreground transition-opacity",
-              pending ? "animate-spin opacity-100 motion-reduce:animate-none" : "opacity-0",
-            )}
-          />
-        </span>
       </div>
       <span role="status" className="sr-only">
         {pending ? `Carregando ${formatMonthYear(value)}…` : ""}

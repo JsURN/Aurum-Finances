@@ -398,6 +398,28 @@ test.describe("Dashboard: responsividade e temas", () => {
     }
   }
 
+  // Regressão (03-D): em 360px o nome do mês era cortado no Select.
+  for (const width of [360, 390] as const) {
+    test(`${width}px: o Select mostra o nome completo de todos os meses, sem corte`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 780 });
+      for (const month of dashboardOf("2026-11").navigation.options) {
+        await page.goto(`/dashboard?period=${month}`);
+        const select = page.getByRole("combobox", { name: "Período" });
+        await expect(select).toHaveText(formatMonthYear(month));
+        const clipped = await select
+          .locator('[data-slot="select-value"]')
+          .evaluate((value) => value.scrollWidth - value.clientWidth);
+        expect(clipped, formatMonthYear(month)).toBeLessThanOrEqual(0);
+        // Os botões continuam no lugar e com o nome completo do mês vizinho.
+        await expect(page.getByRole("button", { name: /^Mês anterior/ })).toBeVisible();
+        await expect(page.getByRole("button", { name: /^Próximo mês/ })).toBeVisible();
+        await expectNoHorizontalScroll(page);
+      }
+    });
+  }
+
   test("os cards usam os tokens de cada tema e trocam ao vivo", async ({ page }) => {
     await page.goto("/dashboard");
     const card = region(page, "Resultado do mês");
@@ -414,6 +436,48 @@ test.describe("Dashboard: responsividade e temas", () => {
 });
 
 test.describe("Dashboard: teclado", () => {
+  // Regressão (03-D, WCAG 2.2 — 2.4.11): voltando com Shift+Tab, botões da legenda
+  // da rosca ficavam inteiros embaixo do cabeçalho fixo.
+  for (const [width, height] of [
+    [1280, 800],
+    [360, 780],
+  ] as const) {
+    test(`${width}px: o foco nunca fica embaixo do cabeçalho fixo`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/dashboard");
+      await expectPeriod(page, "2026-11");
+      await page.waitForTimeout(700); // gráficos desenhados
+      // Começa no último elemento focável e volta até o topo.
+      await page.evaluate(() => {
+        const focusable = document.querySelectorAll<HTMLElement>(
+          "main a, main button, main [tabindex='0']",
+        );
+        focusable[focusable.length - 1]?.focus();
+      });
+      const obscured: string[] = [];
+      let checked = 0;
+      for (let step = 0; step < 70; step++) {
+        await page.keyboard.press("Shift+Tab");
+        const state = await page.evaluate(() => {
+          const element = document.activeElement;
+          if (!element?.closest("main")) return null;
+          const box = element.getBoundingClientRect();
+          const header = document.querySelector("header")?.getBoundingClientRect();
+          return {
+            name: (element.getAttribute("aria-label") ?? element.textContent ?? "").slice(0, 30),
+            top: box.top,
+            headerBottom: header?.bottom ?? 0,
+          };
+        });
+        if (!state) continue;
+        checked++;
+        if (state.top < state.headerBottom) obscured.push(`${state.name} (${state.top})`);
+      }
+      expect(checked).toBeGreaterThan(20);
+      expect(obscured).toEqual([]);
+    });
+  }
+
   test("troca de mês pelos botões e pelo Select só com o teclado", async ({ page }) => {
     await page.goto("/dashboard");
     await expectPeriod(page, "2026-11");

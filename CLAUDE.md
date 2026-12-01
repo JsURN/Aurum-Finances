@@ -22,7 +22,7 @@ O Aurum Finances é uma aplicação full stack de gestão financeira pessoal, co
 | shadcn/ui    | CLI 4.23.1 via `npx` (não instalado) | Base Radix (`radix-ui` 1.8.1). Ver ADR-006 antes de adicionar componentes |
 | Lucide       | `lucide-react` 1.80.0                | Única biblioteca de ícones                                                |
 | Vitest       | 4.1.x                                | **Não atualizar para 5.x**: exige Node >= 22.12 (ADR-010)                 |
-| Playwright   | 1.65.x (só Chromium)                 | Validação de navegador em `tests/browser/`                                |
+| Playwright   | 1.65.x                               | Chromium (suíte completa) + Firefox e WebKit (cenários representativos)   |
 | Recharts     | 3.10.1 (+ `react-is` 19.3.0)         | Gráficos do dashboard. Cores só pelos tokens `--chart-*` (ADR-015)        |
 
 Ainda não instalados (cada um entra na sua fase): Prisma + MySQL, Auth.js e Zod. Pacotes que estão em pré-release na tag `latest` (Prisma 8 RC, Auth.js v5 beta) exigem decisão registrada em ADR antes de serem instalados.
@@ -95,3 +95,5 @@ Direção das importações: `app → features → components / lib / config`. U
 - No Windows, rode o Vitest a partir de um caminho com a letra do drive em maiúscula (`C:\…`). Com `c:\…`, ele falha com "Vitest failed to find the current suite" (ADR-010).
 - Se o `next dev` continuar servindo estilos antigos depois de uma mudança no `globals.css`, salve o arquivo de novo ou reinicie o servidor.
 - Finais de linha: LF (`.gitattributes` e `.editorconfig`).
+- **Nunca rode `npm ci` com o `next dev` ativo na mesma pasta.** No Windows, o binário nativo do `lightningcss` fica em uso, o `npm ci` falha no meio e deixa o `node_modules` incompleto (e o servidor quebrado). Para validar a instalação limpa, use uma cópia isolada do projeto. Não encerre processos do usuário sem autorização.
+- Os testes de navegador precisam de `npx playwright install chromium firefox webkit` (uma vez).

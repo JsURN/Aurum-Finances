@@ -6,7 +6,37 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
-Fase 3 — Dashboard financeiro, em andamento. A versão continua 0.2.0 até a fase inteira terminar.
+## [0.3.0] — 2026-12-01
+
+Fase 3 — Dashboard financeiro concluída: `/dashboard` com motor financeiro demonstrativo, filtros de período, gráficos interativos, alertas de vencimento e privacidade visual. Ainda sem banco de dados, login ou CRUD (Fases 4 a 6).
+
+### Etapa 03-D — Finalização e versão 0.3.0
+
+**Corrigido**
+
+- Seletor de período em 360px: o nome do mês ("Novembro de 2026") era cortado. O indicador de carregamento passou para a linha do rótulo "Período", e o Select ganhou 28px (de 170 para 198px), sem abreviar nem aumentar o cabeçalho (ADR-017). Teste de regressão com todos os meses em 360 e 390px.
+- Foco encoberto pelo cabeçalho fixo (WCAG 2.2, 2.4.11): voltando com Shift+Tab em 1280px, botões da legenda da rosca ficavam inteiros embaixo do cabeçalho. Agora há `scroll-padding-top` no `<html>`, com teste de regressão em 1280 e 360px.
+- Teste de teclado do `Select` (03-B) sincronizado com o foco da opção, por uma condição de corrida que aparecia sob carga (feito na revisão da 03-C).
+
+**Adicionado**
+
+- Projetos `firefox` (Firefox 159.0) e `webkit` (WebKit 27.2) no Playwright, com os cenários representativos de `tests/browser/cross-browser.spec.ts`. A suíte completa continua no Chromium.
+- ADR-017 (finalização da Fase 3: compatibilidade, acessibilidade, desempenho e instalação).
+
+**Alterado**
+
+- Versão 0.3.0 (`package.json` e `package-lock.json`).
+- Tipagem: casts trocados por type guards nos callbacks do Recharts. `DashboardEdgeCasesView` deixou de ser `async` sem necessidade.
+- Documentação revisada para a v0.3.0: README, CLAUDE.md, PRODUCT, ARCHITECTURE, DESIGN_SYSTEM, ROADMAP e o README das features. A ocultação de valores está reforçada como privacidade visual, não segurança.
+
+**Verificado**
+
+- Revisão arquitetural: sem dependências circulares (grafo de importações de 117 arquivos analisado com o TypeScript do projeto), sem código morto, sem números financeiros fixos nem cálculos nos componentes, `"use client"` só nos 6 componentes interativos, `app/` usando só a API pública da feature e regras sem importar `demo/`.
+- Instalação limpa numa cópia isolada do projeto: `npm ci` com os scripts de instalação, lockfile inalterado, e `npm run build` e `npm run check` a partir dela. Nenhuma dependência importada sem declaração, exceto `server-only`, que o Next 16 fornece (instalação opcional segundo a documentação dele).
+- Acessibilidade (WCAG 2.2 AA como referência): axe-core 4.14.1 com 0 violações em 8 cenários (meses atual, futuro e passado, dois temas, valores ocultos, tabela e lista expandidas, 360px e landing). Contraste de texto em SVG e sobre o gráfico medido pelos testes de navegador. Isso não equivale a uma auditoria manual completa.
+- Desempenho em build de produção local (Windows 11, Chromium do Playwright, `next start`, sem limitação de rede ou CPU, mediana de 5 carregamentos frios do `/dashboard` em 1280×800): FCP e LCP de 144 ms, CLS 0 no carregamento e 0 na troca de período, gráficos visíveis em ~295 ms, troca de período em ~140 ms, 16 arquivos JavaScript (345 KB transferidos, 1,12 MB descompactados) e nenhum erro ou aviso no console. O Recharts com d3 é o maior chunk (423 KB brutos, 122 KB gzip). Ocultar valores e trocar o tema não renderizam os gráficos de novo (só CSS).
+- Segurança: `npm audit` e `npm audit --omit=dev` sem vulnerabilidades, `cross-spawn` 7.1.2, Recharts 3.10.1 e react-is 19.3.0 mantidos. `/design-system` e `/design-system/dashboard-states` respondem 404 em produção. Risco residual do ADR-016 reverificado (não há Next estável mais novo).
+- `npm run check` (469 testes unitários) e `npm run build` aprovados. 160 testes de navegador aprovados em duas rodadas completas seguidas: 142 no Chromium (os 138 anteriores e 4 novos) e 18 no Firefox e no WebKit.
 
 ### Etapa 03-C — Gráficos e refinamento do dashboard
 

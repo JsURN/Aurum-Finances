@@ -182,6 +182,12 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    /*
+     * O cabeçalho é fixo (h-16). Ao rolar até um elemento focado ou uma âncora, o
+     * navegador desconta esta margem, então o foco nunca fica escondido embaixo do
+     * cabeçalho (WCAG 2.2, critério 2.4.11, técnica C43).
+     */
+    scroll-padding-top: 5rem;
   }
 
   body {

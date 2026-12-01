@@ -2,7 +2,7 @@
 
 Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 
-**Situação atual:** Fase 3 — Dashboard financeiro em andamento. A etapa 03-A (motor financeiro e dados demonstrativos) está concluída e em revisão. Próxima: 03-B.
+**Situação atual:** Fase 3 — Dashboard financeiro em andamento. A etapa 03-A (motor financeiro e dados demonstrativos) está concluída e a 03-B (interface e filtros) está em revisão. Próxima: 03-C.
 
 | #   | Fase                          | Status | Entregas principais                                                                                 |
 | --- | ----------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
@@ -27,8 +27,8 @@ Substitui o estado "em desenvolvimento" de `/dashboard` por um dashboard complet
 
 | Etapa | Status          | Entregas                                                                                                                                                                                                                                   |
 | ----- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 03-A  | ✅ (em revisão) | Motor financeiro e dados demonstrativos: tipos, cenário fictício determinístico, `money.ts` e `dates.ts`, regras puras (saldos, receitas, despesas, faturas, compromissos), seletores, fronteira de dados, testes unitários, ADR-011 a 013 |
-| 03-B  | ⏳              | Interface e filtros: cabeçalho com seletor de mês, os 4 indicadores, transações recentes, próximos vencimentos, contas, cartões e metas                                                                                                    |
+| 03-A  | ✅              | Motor financeiro e dados demonstrativos: tipos, cenário fictício determinístico, `money.ts` e `dates.ts`, regras puras (saldos, receitas, despesas, faturas, compromissos), seletores, fronteira de dados, testes unitários, ADR-011 a 013 |
+| 03-B  | ✅ (em revisão) | Interface e filtros: cabeçalho com seletor de mês, os 4 indicadores, transações recentes, próximos vencimentos, contas, cartões e metas                                                                                                    |
 | 03-C  | ⏳              | Gráficos e privacidade visual: Recharts, fluxo financeiro (barras) e despesas por categoria (rosca), tokens de gráfico, alternativas textuais e ocultação de valores                                                                       |
 | 03-D  | ⏳              | Testes de navegador, documentação final e versão 0.3.0                                                                                                                                                                                     |
 

@@ -20,6 +20,7 @@ export function selectPosition(context: SelectorContext): Position {
     id: account.id,
     name: account.name,
     kind: account.kind,
+    institution: account.institution,
     balanceCents: balanceOf(account.id),
   }));
 

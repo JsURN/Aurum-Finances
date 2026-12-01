@@ -65,10 +65,28 @@ const byAccount = (accountId: string): ExpensePayment => ({ method: "account", a
 const byCard = (cardId: string): ExpensePayment => ({ method: "card", cardId });
 
 export const DEMO_ACCOUNTS = [
-  { id: CHECKING, name: "Conta corrente", kind: "checking", openingBalanceCents: 425_000 },
-  { id: WALLET, name: "Carteira", kind: "cash", openingBalanceCents: 18_000 },
-  { id: EMERGENCY, name: "Reserva de emergência", kind: "savings", openingBalanceCents: 1_200_000 },
-  { id: TRAVEL, name: "Viagem", kind: "savings", openingBalanceCents: 150_000 },
+  {
+    id: CHECKING,
+    name: "Conta corrente",
+    kind: "checking",
+    institution: "Banco Exemplo",
+    openingBalanceCents: 425_000,
+  },
+  { id: WALLET, name: "Carteira", kind: "cash", institution: null, openingBalanceCents: 18_000 },
+  {
+    id: EMERGENCY,
+    name: "Reserva de emergência",
+    kind: "savings",
+    institution: "Banco Exemplo",
+    openingBalanceCents: 1_200_000,
+  },
+  {
+    id: TRAVEL,
+    name: "Viagem",
+    kind: "savings",
+    institution: "Cooperativa Exemplo",
+    openingBalanceCents: 150_000,
+  },
 ] as const satisfies readonly Account[];
 
 export const DEMO_CARDS = [

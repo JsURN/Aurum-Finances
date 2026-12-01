@@ -1,18 +1,29 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { InDevelopment } from "@/components/feedback/in-development";
 import { PageHeader } from "@/components/layout/page-header";
-import { getNavItem } from "@/config/navigation";
+import { DashboardSkeleton, DashboardView } from "@/features/dashboard";
 
-const item = getNavItem("/dashboard");
+export const metadata: Metadata = { title: "Visão geral" };
 
-export const metadata: Metadata = { title: item.label };
-
-export default function DashboardPage() {
+/*
+ * Visão geral (ADR-014). A página é síncrona: o título entra no shell estático, e
+ * o período (`?period=AAAA-MM`, ADR-011) é lido dentro do <Suspense>, como o Next
+ * 16 pede para dados da requisição com Cache Components. `/dashboard` sem
+ * parâmetro mostra o mês da data de referência, sem redirecionar.
+ */
+export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <>
-      <PageHeader title={item.label} description={item.description} />
-      <InDevelopment phase={item.phase} />
+      <PageHeader
+        title="Visão geral"
+        description="Seu mês em um só lugar: saldos, receitas e despesas, vencimentos, cartões e metas."
+      />
+      <Suspense fallback={<DashboardSkeleton />}>
+        {searchParams.then(({ period }) => (
+          <DashboardView requestedPeriod={period} />
+        ))}
+      </Suspense>
     </>
   );
 }

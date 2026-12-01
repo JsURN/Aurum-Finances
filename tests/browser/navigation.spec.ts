@@ -78,7 +78,7 @@ test.describe("Menu mobile", () => {
 
 test.describe("Teclado", () => {
   test("o primeiro Tab mostra o link para pular a navegação", async ({ page }) => {
-    await page.goto("/dashboard");
+    await page.goto("/settings");
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Pular para o conteúdo" });
     await expect(skip).toBeFocused();
@@ -89,7 +89,7 @@ test.describe("Teclado", () => {
 
   test("o foco é visível nos controles", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/dashboard");
+    await page.goto("/settings");
     const button = page.getByRole("button", { name: "Tema da interface" });
     await button.focus();
     await page.keyboard.press("Shift+Tab");
@@ -100,7 +100,7 @@ test.describe("Teclado", () => {
   });
 
   test("o menu de tema funciona só com o teclado", async ({ page }) => {
-    await page.goto("/dashboard");
+    await page.goto("/settings");
     await page.getByRole("button", { name: "Tema da interface" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menu")).toBeVisible();

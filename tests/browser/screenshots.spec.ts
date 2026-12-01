@@ -28,6 +28,22 @@ for (const theme of ["dark", "light"] as const) {
       });
     });
 
+    test(`captura do dashboard: ${viewport.name}, tema ${theme}`, async ({ page }) => {
+      await seedStorage(page, { [KEYS.theme]: theme });
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      for (const [suffix, query] of [
+        ["", ""],
+        ["-future", "?period=2026-12"],
+      ] as const) {
+        await page.goto(`/dashboard${query}`);
+        await expect(page.getByRole("heading", { name: "Posição financeira" })).toBeVisible();
+        await page.screenshot({
+          path: `test-results/screenshots/dashboard-${viewport.name}-${theme}${suffix}.png`,
+          fullPage: true,
+        });
+      }
+    });
+
     test(`captura do App Shell: ${viewport.name}, tema ${theme}`, async ({ page }) => {
       await seedStorage(page, { [KEYS.theme]: theme });
       await page.setViewportSize({ width: viewport.width, height: viewport.height });

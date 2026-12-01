@@ -4,6 +4,8 @@
  */
 
 export { getDashboardData } from "./queries/get-dashboard-data";
+export { DashboardSkeleton } from "./components/dashboard-skeleton";
+export { DashboardView } from "./components/dashboard-view";
 export type {
   AccountPosition,
   BalanceSummary,

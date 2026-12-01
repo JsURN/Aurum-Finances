@@ -4,9 +4,9 @@ Cada subpasta representa um **domínio de negócio** (ex.: `accounts`, `transact
 
 ## Features existentes
 
-| Feature     | Fase | Conteúdo                                                                                                                       |
-| ----------- | ---- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `dashboard` | 3    | Motor financeiro e dados demonstrativos do dashboard (ADR-011, ADR-012 e ADR-013). Os componentes visuais chegam na etapa 03-B |
+| Feature     | Fase | Conteúdo                                                                            |
+| ----------- | ---- | ----------------------------------------------------------------------------------- |
+| `dashboard` | 3    | Motor financeiro, dados demonstrativos e interface do dashboard (ADR-011 a ADR-014) |
 
 ## Estrutura de uma feature
 

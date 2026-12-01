@@ -4,7 +4,12 @@ import {
   assertCents,
   formatCurrencyFromCents,
   formatCurrencyPartsFromCents,
+  formatDate,
+  formatDayMonth,
+  formatMonthShort,
+  formatMonthYear,
   formatPercent,
+  formatShortDate,
 } from "@/lib/format";
 
 // O Intl pt-BR usa espaço não separável (U+00A0) entre "R$" e o número.
@@ -115,5 +120,53 @@ describe("formatPercent", () => {
   it("rejeita percentuais não inteiros", () => {
     expect(() => formatPercent(12.5)).toThrow(TypeError);
     expect(() => formatPercent(Number.NaN)).toThrow(TypeError);
+  });
+});
+
+describe("datas de calendário em pt-BR", () => {
+  it("formata o período por extenso", () => {
+    expect(formatMonthYear("2026-11")).toBe("Novembro de 2026");
+    expect(formatMonthYear("2026-03")).toBe("Março de 2026");
+    expect(formatMonthYear("2025-12")).toBe("Dezembro de 2025");
+  });
+
+  it("formata o mês curto dos gráficos", () => {
+    expect(formatMonthShort("2026-11")).toBe("Nov/26");
+    expect(formatMonthShort("2026-01")).toBe("Jan/26");
+    expect(formatMonthShort("2100-02")).toBe("Fev/00");
+    expect(formatMonthShort("2009-09")).toBe("Set/09");
+  });
+
+  it("formata a data completa das transações", () => {
+    expect(formatDate("2026-11-26")).toBe("26/11/2026");
+    expect(formatDate("2026-01-05")).toBe("05/01/2026");
+    expect(formatDate("2028-02-29")).toBe("29/02/2028");
+  });
+
+  it("formata dia e mês dos vencimentos", () => {
+    expect(formatDayMonth("2026-12-05")).toBe("05 dez");
+    expect(formatDayMonth("2026-05-31")).toBe("31 mai");
+  });
+
+  it("formata dia e mês numéricos", () => {
+    expect(formatShortDate("2026-10-26")).toBe("26/10");
+  });
+
+  it("não depende do fuso: virada de mês e de ano saem exatamente como escritas", () => {
+    // Com `new Date("2026-12-01")` num fuso a oeste de Greenwich, isto viraria 30/11.
+    expect(formatDate("2026-12-01")).toBe("01/12/2026");
+    expect(formatDate("2027-01-01")).toBe("01/01/2027");
+    expect(formatMonthYear("2027-01")).toBe("Janeiro de 2027");
+  });
+
+  it("rejeita entradas inválidas", () => {
+    for (const value of ["2026-13", "2026-1", "", "nov/2026"]) {
+      expect(() => formatMonthYear(value as never)).toThrow(TypeError);
+      expect(() => formatMonthShort(value as never)).toThrow(TypeError);
+    }
+    for (const value of ["2026-02-30", "2026-11-31", "26/11/2026", "2026-11-26T00:00"]) {
+      expect(() => formatDate(value as never)).toThrow(TypeError);
+      expect(() => formatDayMonth(value as never)).toThrow(TypeError);
+    }
   });
 });

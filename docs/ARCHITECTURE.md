@@ -224,6 +224,46 @@ app  ──►  features  ──►  components · lib · config
   - cartões adicionais e limite compartilhado;
   - saldo devedor existente ao cadastrar o cartão.
 
+### ADR-014 — Interface do dashboard: período, carregamento, estados e posição financeira
+
+- **Status:** aceito (Fase 3, etapa 03-B)
+- **Contexto:** a interface precisa mostrar o DTO da etapa 03-A sem recalcular nada. Ela tem de trocar de mês pela URL sem saltos de layout, respeitar a ocultação de valores em todos os lugares e não confundir "não há dado" com "o valor é zero".
+- **Decisão:**
+  - **Rota síncrona com `<Suspense>`.** `app/(app)/dashboard/page.tsx` só compõe: o título vai para o shell estático e o `searchParams` é resolvido dentro do `<Suspense>` (`searchParams.then(...)`). É o padrão do Next 16.4 com Cache Components ("Optimizing the static shell"). A rota sai do build como Partial Prerender. `DashboardView` (Server Component) chama `getDashboardData` uma vez e distribui o DTO.
+  - **Período na URL, sem redirecionamento.**
+    - `/dashboard` sem parâmetro mostra o mês da data de referência.
+    - Um parâmetro inválido, repetido ou fora do intervalo mostra o mesmo mês, com um aviso discreto ("O período indicado no endereço não está disponível"). O endereço não muda.
+  - **Troca de mês em transição** (guia "Building interactive apps", passo 3).
+    - `PeriodTransitionProvider` (Client Component) faz `router.push("/dashboard?period=…", { scroll: false })` dentro de `startTransition`, com `useOptimistic`.
+    - O filtro mostra o novo mês na hora. O conteúdo atual fica na tela, esmaecido (`group-data-pending`) e com `aria-busy="true"`, e um `role="status"` anuncia "Carregando…".
+    - O esqueleto só aparece na primeira carga e reproduz a mesma grade. Assim, a troca de mês não muda a posição de nada.
+    - Cada troca é uma entrada no histórico: voltar e avançar, recarregar e compartilhar o endereço funcionam.
+  - **Ordem da página:**
+    - cabeçalho e período;
+    - quatro indicadores;
+    - análise do mês (resultado, fluxo de seis meses e despesas por categoria);
+    - movimento (transações recentes e próximos vencimentos);
+    - posição (contas, cartões, metas e posição financeira).
+      Até a etapa 03-C, as áreas dos gráficos mostram uma tabela e uma lista com os dados reais. Elas continuam depois como alternativa textual aos gráficos.
+  - **Patrimônio líquido não é um quinto indicador.**
+    - Ele fica na seção secundária "Posição financeira": saldo consolidado das contas, dívida dos cartões e "Patrimônio líquido simplificado".
+    - Um aviso diz que investimentos, empréstimos, financiamentos e outros bens e dívidas ainda não entram no cálculo.
+  - **Realizado, previsto e ausência de dados:**
+    - o valor em destaque dos cards é sempre o realizado, e o previsto aparece à parte, com rótulo;
+    - num mês futuro não há realizado, então o card mostra "Nada realizado" (`SummaryCard` com `cents: null`), não "R$ 0,00";
+    - um mês sem histórico aparece como "Sem histórico neste mês", e listas vazias explicam o motivo (mês futuro ou nenhum lançamento);
+    - um saldo zero calculado continua sendo mostrado como "R$ 0,00".
+  - **Textos fora dos componentes.**
+    - Rótulos e frases derivados do DTO ficam em `features/dashboard/lib/presentation.ts`, em funções puras testadas no Vitest.
+    - Nenhum desses textos contém valores monetários, então podem ir para `aria-label` sem furar a ocultação.
+    - Os valores passam sempre pelo `Money` (ADR-008).
+  - **Datas em pt-BR sem `Date`.** `format.ts` monta os textos a partir das strings `AAAA-MM-DD` com tabelas fixas, sem `Intl.DateTimeFormat` nem fuso. "2026-12-01" nunca vira "30/11" em outro fuso, e o servidor e o navegador produzem o mesmo texto.
+  - **Instituição das contas.** O modelo ganhou `institution: string | null`, nula para dinheiro em espécie. A demonstração usa nomes claramente fictícios ("Banco Exemplo", "Cooperativa Exemplo").
+- **Consequências:**
+  - Os testes de navegador comparam a tela com o DTO calculado pelo próprio motor (`buildDashboard` sobre o cenário), não com números digitados à mão.
+  - Os testes genéricos de tema e teclado passaram para `/settings`, que não depende de dados. O dashboard tem testes próprios de tema, responsividade, acessibilidade e ocultação.
+  - A tabela do fluxo rola na horizontal dentro da própria região (focável e nomeada) em telas estreitas. A página nunca rola na horizontal.
+
 ## Segurança (diretrizes)
 
 - O `userId` vem sempre da sessão no servidor. Toda query filtra por ele.

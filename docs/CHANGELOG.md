@@ -6,9 +6,40 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
-Fase 3 — Dashboard financeiro, etapa 03-A (motor financeiro e dados demonstrativos). Ainda não há mudança visual: `/dashboard` continua "em desenvolvimento" até a etapa 03-B.
+Fase 3 — Dashboard financeiro, em andamento. A versão continua 0.2.0 até a fase inteira terminar.
 
-### Adicionado
+### Etapa 03-B — Interface e filtros
+
+**Adicionado**
+
+- `/dashboard` com a visão geral do mês, montada só a partir do `DashboardData` (ADR-014):
+  - cabeçalho com o selo "Dados demonstrativos", a data de referência, a situação do mês e o filtro de período (Select + mês anterior e próximo);
+  - quatro indicadores (saldo consolidado, receitas e despesas realizadas e próxima fatura), com comparações só quando o motor as calculou e o previsto separado do realizado;
+  - resultado do mês, fluxo dos seis meses em tabela e despesas por categoria em lista (as áreas que recebem os gráficos na etapa 03-C);
+  - transações recentes, com link para `/transactions`, e próximos vencimentos, sem ações de pagamento;
+  - contas (com instituição fictícia), cartões (fatura atual, vencimento, limite utilizado), metas e a seção "Posição financeira", com o patrimônio líquido simplificado e o aviso do que ele ainda não inclui.
+- Período na URL (`?period=AAAA-MM`): histórico do navegador, recarregar e compartilhar funcionam. Um período inválido mostra o mês de referência com um aviso, sem redirecionar.
+- Troca de mês em transição: o conteúdo atual fica esmaecido e `aria-busy` até o novo chegar, sem esqueleto e sem salto de layout. A primeira carga usa um esqueleto com a mesma grade.
+- `src/lib/format.ts`: datas em pt-BR sem `Date` nem fuso (`formatMonthYear` "Novembro de 2026", `formatDate` "26/11/2026", `formatDayMonth` "05 dez", `formatMonthShort` "Nov/26", `formatShortDate` "26/10").
+- `features/dashboard/lib/presentation.ts`: textos de interface derivados do DTO (comparações, situação dos vencimentos, tipos de lançamento e de conta, metas), sem valores monetários.
+- Campo `institution` nas contas (nulo para dinheiro em espécie), com nomes claramente fictícios ("Banco Exemplo", "Cooperativa Exemplo").
+- ADR-014 (interface do dashboard: período, carregamento, estados vazios e posição financeira).
+- 24 testes unitários novos (424 no total) e `tests/browser/dashboard.spec.ts`, que compara a tela com o DTO calculado pelo próprio motor: período e URL, histórico, períodos inválidos, estados vazios e mês futuro, ocultação de valores (texto, atributos e árvore de acessibilidade), 360/768/1280/1920px nos dois temas, tokens de tema e teclado.
+
+**Alterado**
+
+- `SummaryCard` aceita `cents: null` com um `emptyText`, para não mostrar "R$ 0,00" quando não há valor realizado.
+- Os testes genéricos de tema e de teclado passaram de `/dashboard` para `/settings`, uma página estável que não depende de dados. Nenhum teste foi removido.
+- As capturas de revisão visual passam a incluir o dashboard (mês atual e mês futuro).
+
+**Verificado**
+
+- `npm run check` (typecheck, lint, format:check e 424 testes unitários) e `npm run build` aprovados. `/dashboard` é gerada como Partial Prerender.
+- 84 testes de navegador aprovados: os 46 anteriores e 38 novos.
+
+### Etapa 03-A — Motor financeiro e dados demonstrativos
+
+**Adicionado**
 
 - Módulo `src/features/dashboard/`, com a fronteira entre obtenção de dados, cálculo e apresentação (ADR-011):
   - modelo dos dados de origem (`FinanceDataset`) e DTO serializável para os componentes (`DashboardData`);
@@ -21,12 +52,12 @@ Fase 3 — Dashboard financeiro, etapa 03-A (motor financeiro e dados demonstrat
 - ADR-011 (fronteira de dados e fonte demonstrativa), ADR-012 (critério temporal e regras de cálculo) e ADR-013 (regra provisória de faturas, a revisar na Fase 7).
 - 288 testes unitários novos, entre eles as verificações cruzadas entre indicadores nos 13 meses da demonstração.
 
-### Alterado
+**Alterado**
 
 - ROADMAP: a Fase 3 passa a descrever o escopo real (dashboard financeiro, sem autenticação simulada) e é dividida nas etapas 03-A a 03-D.
 - `src/features/README.md`, `docs/ARCHITECTURE.md` e `CLAUDE.md`: estrutura da feature do dashboard e uso de `money.ts` e `dates.ts`.
 
-### Verificado
+**Verificado**
 
 - `npm run check` (typecheck, lint, format:check e 400 testes unitários) e `npm run build` aprovados.
 - 46 testes de navegador da Fase 2 aprovados, sem regressão.

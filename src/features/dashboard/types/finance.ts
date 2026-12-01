@@ -23,6 +23,8 @@ export type Account = {
   id: string;
   name: string;
   kind: AccountKind;
+  /** Instituição (fictícia na demonstração). Nula para dinheiro em espécie. */
+  institution: string | null;
   /** Saldo no dia anterior a `historyStart`. Pode ser zero ou negativo. */
   openingBalanceCents: number;
 };

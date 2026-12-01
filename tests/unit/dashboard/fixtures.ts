@@ -37,8 +37,20 @@ export function createDataset(overrides: Partial<FinanceDataset> = {}): FinanceD
     historyStart: "2026-01-01",
     coverage: { start: "2026-01", end: "2026-04" },
     accounts: [
-      { id: "checking", name: "Conta de teste", kind: "checking", openingBalanceCents: 100_000 },
-      { id: "savings", name: "Poupança de teste", kind: "savings", openingBalanceCents: 50_000 },
+      {
+        id: "checking",
+        name: "Conta de teste",
+        kind: "checking",
+        institution: "Banco de teste",
+        openingBalanceCents: 100_000,
+      },
+      {
+        id: "savings",
+        name: "Poupança de teste",
+        kind: "savings",
+        institution: null,
+        openingBalanceCents: 50_000,
+      },
     ],
     cards: [CARD],
     categories: [

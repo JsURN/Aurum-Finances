@@ -161,13 +161,13 @@ Gerados com o CLI do shadcn/ui (base Radix) e personalizados com os tokens do Au
 
 ### Financeiros (`src/components/finance/`)
 
-| Componente               | Uso                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------ |
-| `Money`                  | Valor em centavos inteiros. `signDisplay`, `tone`. Quebra só entre grupos de milhar. |
-| `FlowIndicator`          | Receita (+), despesa (−) ou transferência (sem sinal), com ícone e rótulo.           |
-| `SummaryCard`            | Rótulo + valor em destaque + rodapé. Tamanho do valor acompanha a largura do card.   |
-| `ProgressBar`            | Meta (`goal`) ou limite (`limit`), com status textual e `role="progressbar"`.        |
-| `ValuesVisibilityToggle` | Liga/desliga a ocultação (`aria-pressed`). Variante ícone (header) ou botão.         |
+| Componente               | Uso                                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Money`                  | Valor em centavos inteiros. `signDisplay`, `tone`. Quebra só entre grupos de milhar.                                                                                  |
+| `FlowIndicator`          | Receita (+), despesa (−) ou transferência (sem sinal), com ícone e rótulo.                                                                                            |
+| `SummaryCard`            | Rótulo + valor em destaque + rodapé. Tamanho do valor acompanha a largura do card. Com `cents: null`, mostra `emptyText` (ex.: "Nada realizado") em vez de "R$ 0,00". |
+| `ProgressBar`            | Meta (`goal`) ou limite (`limit`), com status textual e `role="progressbar"`.                                                                                         |
+| `ValuesVisibilityToggle` | Liga/desliga a ocultação (`aria-pressed`). Variante ícone (header) ou botão.                                                                                          |
 
 ### Estados (`src/components/feedback/`)
 

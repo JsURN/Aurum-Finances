@@ -194,6 +194,7 @@ export type AccountPosition = {
   id: string;
   name: string;
   kind: AccountKind;
+  institution: string | null;
   balanceCents: number;
 };
 

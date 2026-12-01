@@ -215,3 +215,15 @@ describe("independência da data de referência", () => {
     ).toThrow(RangeError);
   });
 });
+
+describe("instituições das contas", () => {
+  it("são fictícias e explícitas; dinheiro em espécie não tem instituição", () => {
+    for (const account of getDemoDataset().accounts) {
+      if (account.kind === "cash") {
+        expect(account.institution, account.id).toBeNull();
+      } else {
+        expect(account.institution, account.id).toMatch(/ Exemplo$/);
+      }
+    }
+  });
+});

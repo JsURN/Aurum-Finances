@@ -171,6 +171,7 @@ describe("saldos", () => {
           id: "checking",
           name: "Conta",
           kind: "checking",
+          institution: null,
           openingBalanceCents: Number.MAX_SAFE_INTEGER,
         },
       ],

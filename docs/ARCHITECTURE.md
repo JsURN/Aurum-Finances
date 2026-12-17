@@ -12,6 +12,8 @@ Navegador ──► Next.js (App Router)
                Auth.js → sessão / userId        (Fase 5)
 ```
 
+O diagrama inclui as fases futuras. Na 04-A, apenas as verificações locais usam MySQL. A fonte do dashboard continua sendo o cenário demonstrativo (ADR-011 e ADR-018).
+
 ## Estrutura de diretórios
 
 ```
@@ -33,6 +35,8 @@ src/
 └─ config/               configuração estática (site, navegação, preferências)
 tests/
 ├─ unit/                 Vitest (funções puras, ambiente Node; dashboard/ para o motor financeiro)
+├─ integration/          Vitest, banco de testes
+├─ operations/           verificações locais explícitas de desenvolvimento e isolamento
 └─ browser/              Playwright (validação de navegador)
 docs/                    documentação do produto e da engenharia
 ```
@@ -326,6 +330,16 @@ app  ──►  features  ──►  components · lib · config
   - Verificações sem novas dependências: o grafo de importações foi analisado com o TypeScript do projeto (sem ciclos em 117 arquivos), e o axe-core 4.14.1 foi baixado à parte e injetado só durante a auditoria (0 violações). Os itens que o axe não consegue avaliar (contraste de texto em SVG e sobre o gráfico) são medidos pelos testes de navegador.
   - Desempenho medido em produção local (detalhes no CHANGELOG da 0.3.0). O Recharts (com d3) é o maior chunk de JavaScript do app: 423 KB brutos, 122 KB em gzip. Não houve otimização especulativa (ex.: carregar os gráficos sob demanda), porque as métricas medidas não indicaram problema.
   - As páginas internas (`/design-system` e `/design-system/dashboard-states`) respondem 404 em produção e têm `noindex`. O payload do 404 ainda contém o título estático delas (ex.: "Estados do dashboard · Aurum Finances"), mas nenhum conteúdo nem dado das fixtures.
+
+### ADR-018 — Infraestrutura MySQL local e isolamento das conexões
+
+- **Status** — aceito na etapa 04-A. A integração com o dashboard fica para a 04-C.
+- **Contexto** — introduzir persistência mantendo as regras dos ADRs 002 e 011 a 013 e a autonomia das suítes dos ADRs 010 e 017. O requisito de Node passa a ser 24.x. A faixa antiga incluía versões incompatíveis com o Prisma 7.
+- **Decisão** — MySQL Community 8.4.13.1 LTS fixado também pelo digest. Cada serviço tem usuário, senha, chave RSA, rede e armazenamento próprios. Desenvolvimento usa volume nomeado. Testes usam profile explícito e tmpfs. As portas só são publicadas em loopback. O healthcheck tem conta separada para preservar a primeira autenticação da aplicação.
+- **Servidor** — CLI, Client e adapter MariaDB na versão exata 7.10.1. O generator `prisma-client` emite ESM em `src/generated/prisma/`. A CLI valida e gera sem URL. A fábrica e a fachada usam `server-only`. A fábrica cria pools independentes e a fachada reutiliza o cliente no hot reload. Não há modelos ou migrations na 04-A.
+- **Exceções de segurança temporárias** — o adapter fixa `mariadb@3.5.4`, atingido por [avisos do mantenedor](https://github.com/mariadb-corporation/mariadb-connector-nodejs/security/advisories/GHSA-xm4v-pwj4-92qv). O override sob `@prisma/adapter-mariadb@7.10.1` seleciona 3.5.6. O segundo override, sob `@prisma/config@7.10.1`, troca `effect@3.20.0` por 3.22.6 devido ao [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw), corrigido a partir de 3.22.1. Ambos ficam limitados ao respectivo pacote pai. Remover cada exceção quando uma versão estável aprovada resolver uma versão segura nativamente, após revisar o lockfile, os avisos, as auditorias, a geração, o build e as suítes, inclusive autenticação a frio e encerramento dos pools.
+- **Provisório até a Fase 5** — somente dados fictícios e operações internas. Não há rotas de diagnóstico nem operações públicas sobre dados privados. Na 04-B modelar a propriedade dos dados. Qualquer acesso privado futuro exige a identidade da sessão no servidor.
+- **Consequências** — o dashboard, os unitários e o build funcionam sem banco. O cliente precisa ser gerado após a instalação. O acesso local é somente de leitura e a autenticação usa a chave pública obtida pelo daemon local. Veja [operação, limites e recuperação](DATABASE.md).
 
 ## Segurança (diretrizes)
 

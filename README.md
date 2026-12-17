@@ -2,11 +2,11 @@
 
 Plataforma full stack moderna de gestão financeira pessoal: receitas e despesas, contas bancárias, cartões de crédito e parcelas, planejamento mensal, metas e investimentos, com uma interface premium em português brasileiro.
 
-> 🚧 **Em desenvolvimento.** Fases 1 (Fundação), 2 (Design System) e 3 (Dashboard financeiro) concluídas, versão **0.3.0**. Veja o [roadmap](docs/ROADMAP.md).
+> 🚧 **Em desenvolvimento.** Fases 1 (Fundação), 2 (Design System) e 3 (Dashboard financeiro) concluídas, versão **0.3.0**. A Fase 4 começou pela infraestrutura local de persistência. Veja o [roadmap](docs/ROADMAP.md).
 
 ## O que já funciona (v0.3.0)
 
-O **dashboard** (`/dashboard`) mostra um mês financeiro completo a partir de um **cenário demonstrativo fictício** (não há banco de dados nem login ainda):
+O **dashboard** (`/dashboard`) mostra um mês financeiro completo a partir de um **cenário demonstrativo fictício** (independe do MySQL e ainda não há login):
 
 - filtro de período na URL (`?period=AAAA-MM`), com meses encerrados, o mês atual (realizado até a data de referência) e um mês futuro (só previsões);
 - faixa de atenção com compromissos vencidos e os vencimentos dos próximos 7 dias;
@@ -21,33 +21,37 @@ Os números vêm de um motor de cálculo em centavos inteiros, com datas sem fus
 
 ## Stack
 
-| Camada    | Tecnologia                                                          |
-| --------- | ------------------------------------------------------------------- |
-| Framework | Next.js 16 (App Router) + React 19                                  |
-| Linguagem | TypeScript 6 (strict)                                               |
-| Estilo    | Tailwind CSS 4, tokens semânticos com dark/light, shadcn/ui (Radix) |
-| Ícones    | Lucide                                                              |
-| Gráficos  | Recharts 3                                                          |
-| Qualidade | ESLint 9, Prettier 3, Vitest 4, Playwright                          |
-| Planejado | MySQL, Prisma, Auth.js, Zod                                         |
+| Camada      | Tecnologia                                                          |
+| ----------- | ------------------------------------------------------------------- |
+| Framework   | Next.js 16 (App Router) + React 19                                  |
+| Linguagem   | TypeScript 6 (strict)                                               |
+| Estilo      | Tailwind CSS 4, tokens semânticos com dark/light, shadcn/ui (Radix) |
+| Ícones      | Lucide                                                              |
+| Gráficos    | Recharts 3                                                          |
+| Qualidade   | ESLint 9, Prettier 3, Vitest 4, Playwright                          |
+| Banco local | MySQL 8.4 LTS, Docker Compose e Prisma ORM 7                        |
+| Planejado   | Auth.js, Zod                                                        |
 
 As versões e os motivos de cada uma estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#adr-003--versões-fixadas-e-incompatibilidades-conhecidas).
 
 ## Pré-requisitos
 
-- Node.js **>= 20.9** (recomendado: 24 LTS, ver `.nvmrc`)
+- Node.js **24.x** (ver `.nvmrc`)
 - npm 10+
 - Git
+- Para a infraestrutura local e os testes de integração, Docker Engine e Compose com suporte a `--wait` e `tmpfs` em Linux.
 
 ## Como rodar
 
 ```bash
 git clone https://github.com/JsURN/Aurum-Finances.git
 cd Aurum-Finances
-npm install
-cp .env.example .env   # ainda opcional
+npm ci
+npm run db:generate
 npm run dev
 ```
+
+A geração do cliente, o dashboard, o build e os testes unitários funcionam sem credenciais e sem MySQL. Consulte o [guia do banco local](docs/DATABASE.md) antes de iniciar os serviços.
 
 Para os testes de navegador, instale os navegadores do Playwright uma vez: `npx playwright install chromium firefox webkit`. Não rode `npm ci` com o `npm run dev` aberto na mesma pasta (no Windows, arquivos nativos em uso fazem a instalação falhar no meio).
 
@@ -55,17 +59,22 @@ Acesse <http://localhost:3000> e use o botão **Acessar plataforma** para entrar
 
 ## Scripts
 
-| Script                            | Descrição                                           |
-| --------------------------------- | --------------------------------------------------- |
-| `npm run dev`                     | Servidor de desenvolvimento                         |
-| `npm run build`                   | Build de produção                                   |
-| `npm run start`                   | Servidor de produção (após o build)                 |
-| `npm run lint` / `lint:fix`       | ESLint                                              |
-| `npm run typecheck`               | Gera os tipos de rota do Next e roda `tsc --noEmit` |
-| `npm run format` / `format:check` | Prettier                                            |
-| `npm run test` / `test:watch`     | Testes unitários (Vitest)                           |
-| `npm run test:browser`            | Navegador (Playwright: Chromium + Firefox e WebKit) |
-| `npm run check`                   | typecheck + lint + format:check + test              |
+| Script                                    | Descrição                                                       |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| `npm run dev`                             | Servidor de desenvolvimento                                     |
+| `npm run build`                           | Build de produção                                               |
+| `npm run start`                           | Servidor de produção (após o build)                             |
+| `npm run lint` / `lint:fix`               | ESLint                                                          |
+| `npm run typecheck`                       | Gera os tipos de rota do Next e roda `tsc --noEmit`             |
+| `npm run format` / `format:check`         | Prettier                                                        |
+| `npm run test` / `test:watch`             | Testes unitários (Vitest)                                       |
+| `npm run test:browser`                    | Navegador (Playwright: Chromium + Firefox e WebKit)             |
+| `npm run check`                           | typecheck + lint + format:check + test                          |
+| `npm run db:up` / `db:down` / `db:status` | Iniciar e parar o desenvolvimento ou consultar os dois serviços |
+| `npm run db:test:up` / `db:test:down`     | Iniciar ou parar o banco descartável de testes                  |
+| `npm run db:generate` / `db:validate`     | Gerar o Prisma Client ou validar o schema                       |
+| `npm run db:check`                        | Verificar o MySQL de desenvolvimento                            |
+| `npm run test:integration`                | Executar a suíte exclusiva do banco de testes                   |
 
 ## Estrutura
 
@@ -76,7 +85,7 @@ src/
 ├─ components/   UI compartilhada (ui/, brand/)
 ├─ lib/          utilitários transversais
 └─ config/       configuração do site e da navegação
-tests/           unit/ (Vitest) e browser/ (Playwright)
+tests/           unit/, integration/, operations/ (Vitest) e browser/ (Playwright)
 docs/            produto, arquitetura, design system, roadmap, changelog
 ```
 
@@ -87,7 +96,8 @@ docs/            produto, arquitetura, design system, roadmap, changelog
 - [Design System](docs/DESIGN_SYSTEM.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Changelog](docs/CHANGELOG.md)
-- [Instruções para agentes de IA](CLAUDE.md)
+- [Banco local](docs/DATABASE.md)
+- [Instruções para o Codex](AGENTS.md) e [Claude Code](CLAUDE.md)
 
 ## Princípios de engenharia
 

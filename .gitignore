@@ -188,3 +188,6 @@ Desktop.ini
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+# Credenciais e chaves públicas locais do MySQL (ADR-018)
+/.local/db/

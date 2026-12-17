@@ -2,14 +2,14 @@
 
 Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 
-**Situação atual:** Fase 3 — Dashboard financeiro concluída (**v0.3.0**, 2026-12-01). Próxima: Fase 4 — Banco de dados.
+**Situação atual:** Fase 4 — Banco de dados em andamento. Versão estável **v0.3.0**.
 
 | #   | Fase                          | Status | Entregas principais                                                                                 |
 | --- | ----------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
 | 1   | Fundação do projeto           | ✅     | Next.js, TypeScript strict, Tailwind, ESLint/Prettier, arquitetura, documentação, página temporária |
 | 2   | Design System                 | ✅     | shadcn/ui, componentes base, temas, App Shell, componentes financeiros, Vitest, Playwright          |
 | 3   | Dashboard financeiro          | ✅     | `/dashboard` com dados demonstrativos: filtro de período, indicadores, gráficos, vencimentos, metas |
-| 4   | Banco de dados                | ⏳     | MySQL, Prisma (estável), schema inicial em centavos, seeds fictícios                                |
+| 4   | Banco de dados                | 🚧     | MySQL, Prisma (estável), schema inicial em centavos, seeds fictícios                                |
 | 5   | Autenticação                  | ⏳     | Auth.js, sessão, proteção de rotas, isolamento por `userId`                                         |
 | 6   | Contas e transações           | ⏳     | CRUD de contas, receitas, despesas, transferências, categorias, Zod                                 |
 | 7   | Cartões de crédito e parcelas | ⏳     | Faturas por ciclo, parcelamento sem dupla contagem, pagamento de fatura                             |
@@ -20,6 +20,15 @@ Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 | 12  | Investimentos                 | ⏳     | Reservas e carteira consolidada                                                                     |
 | 13  | Qualidade e segurança         | ⏳     | Playwright E2E, cobertura, headers de segurança, auditoria                                          |
 | 14  | Deploy e lançamento           | ⏳     | CI/CD, ambiente de produção, monitoramento                                                          |
+
+## Fase 4 — Banco de dados
+
+- ✅ **04-A** — [Infraestrutura local](DATABASE.md) com MySQL, Prisma, ambientes isolados e testes de conexão. O dashboard continua demonstrativo.
+- ⏳ **04-B** — Modelagem, integridade por proprietário, centavos, datas de calendário e migrations.
+- ⏳ **04-C** — Seed fictício, consultas e testes de equivalência com o motor financeiro.
+- ⏳ **04-D** — Regressão, segurança, documentação e preparação da release.
+
+A autenticação permanece na Fase 5. Até lá, os dados são fictícios e operações privadas ficam indisponíveis publicamente (ADR-018).
 
 ## Fase 3 — Dashboard financeiro
 

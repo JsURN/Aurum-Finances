@@ -1,0 +1,82 @@
+name: aurum-finances
+
+x-mysql: &mysql
+  image: mysql:8.4.13.1@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+  restart: "no"
+  entrypoint: ["bash", "/opt/aurum/start.sh"]
+  command: ["mysqld", "--mysqlx=OFF", "--local-infile=OFF"]
+  volumes:
+    - ./scripts/db/start.sh:/opt/aurum/start.sh:ro
+    - ./scripts/db/init.sh:/docker-entrypoint-initdb.d/aurum.sh:ro
+  healthcheck:
+    test:
+      [
+        "CMD",
+        "mysql",
+        "--defaults-extra-file=/run/aurum/probe.cnf",
+        "--protocol=TCP",
+        "--host=127.0.0.1",
+        "--execute=SELECT 1",
+      ]
+    interval: 5s
+    timeout: 5s
+    start_period: 30s
+    retries: 20
+  stop_grace_period: 45s
+
+x-credentials: &credentials
+  MYSQL_ROOT_HOST: localhost
+  MYSQL_ROOT_PASSWORD_FILE: /run/aurum/root
+  MYSQL_PASSWORD_FILE: /run/aurum/app
+
+services:
+  mysql-dev:
+    <<: *mysql
+    environment:
+      <<: *credentials
+      MYSQL_DATABASE: aurum_dev
+      MYSQL_USER: aurum_dev_app
+    ports: ["127.0.0.1:3306:3306"]
+    networks: [dev-net]
+    tmpfs:
+      - /run/aurum:mode=0700,size=1m
+    volumes:
+      - ./scripts/db/start.sh:/opt/aurum/start.sh:ro
+      - ./scripts/db/init.sh:/docker-entrypoint-initdb.d/aurum.sh:ro
+      - mysql-dev-data:/var/lib/mysql
+    secrets:
+      - { source: dev-root, target: root }
+      - { source: dev-app, target: app }
+      - { source: dev-probe, target: probe }
+
+  mysql-test:
+    <<: *mysql
+    profiles: [test]
+    environment:
+      <<: *credentials
+      MYSQL_DATABASE: aurum_test
+      MYSQL_USER: aurum_test_app
+    ports: ["127.0.0.1:3307:3306"]
+    networks: [test-net]
+    tmpfs:
+      - /run/aurum:mode=0700,size=1m
+      - /var/lib/mysql:size=512m
+    secrets:
+      - { source: test-root, target: root }
+      - { source: test-app, target: app }
+      - { source: test-probe, target: probe }
+
+networks:
+  dev-net:
+  test-net:
+
+volumes:
+  mysql-dev-data:
+
+secrets:
+  dev-root: { file: .local/db/dev/root }
+  dev-app: { file: .local/db/dev/app }
+  dev-probe: { file: .local/db/dev/probe }
+  test-root: { file: .local/db/test/root }
+  test-app: { file: .local/db/test/app }
+  test-probe: { file: .local/db/test/probe }

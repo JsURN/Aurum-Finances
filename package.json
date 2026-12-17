@@ -4,7 +4,7 @@
   "private": true,
   "description": "Aplicação full stack de gestão financeira pessoal.",
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "scripts": {
     "dev": "next dev",
@@ -18,9 +18,20 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "db:up": "node scripts/db/compose.mjs dev up",
+    "db:down": "node scripts/db/compose.mjs dev down",
+    "db:status": "node scripts/db/compose.mjs status",
+    "db:test:up": "node scripts/db/compose.mjs test up",
+    "db:test:down": "node scripts/db/compose.mjs test down",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:check": "vitest run --config vitest.integration.config.mts tests/operations/dev.test.ts",
+    "test:integration": "vitest run --config vitest.integration.config.mts tests/integration/"
   },
   "dependencies": {
+    "@prisma/adapter-mariadb": "7.10.1",
+    "@prisma/client": "7.10.1",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.80.0",
@@ -44,8 +55,17 @@
     "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.3",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "@prisma/adapter-mariadb@7.10.1": {
+      "mariadb": "3.5.6"
+    },
+    "@prisma/config@7.10.1": {
+      "effect": "3.22.6"
+    }
   }
 }

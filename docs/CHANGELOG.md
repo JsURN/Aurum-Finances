@@ -6,6 +6,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+### Etapa 04-A — Infraestrutura local de persistência
+
+**Adicionado**
+
+- MySQL Community 8.4.13.1 LTS em dois serviços locais isolados. Desenvolvimento usa volume persistente e testes usam tmpfs descartável. O [guia de operação](DATABASE.md) descreve as credenciais locais, os comandos e as verificações.
+- Prisma ORM 7.10.1 com geração sem banco, fábrica de conexões restrita ao servidor e reutilização do cliente em desenvolvimento. O schema ainda não tem modelos. O dashboard continua demonstrativo.
+
+**Alterado**
+
+- Node.js padronizado em 24.x. O [ADR-018](ARCHITECTURE.md#adr-018--infraestrutura-mysql-local-e-isolamento-das-conexões) registra os overrides restritos de segurança para `mariadb@3.5.6` e `effect@3.22.6`.
+
+**Verificado**
+
+- Aos 469 testes unitários e 160 de navegador somam-se 25 unitários, 4 de integração e 6 verificações operacionais. A reinicialização confirmou a retenção do diretório de desenvolvimento e o descarte do diretório de testes. A persistência de registros financeiros será verificada em etapa posterior.
+
 ### Etapa 04-0 — Transição do Claude Code para o OpenAI Codex
 
 **Alterado**

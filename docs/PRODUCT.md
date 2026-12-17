@@ -2,7 +2,11 @@
 
 ## Visão
 
-O Aurum Finances quer ser o lugar onde uma pessoa entende **para onde vai o seu dinheiro e para onde ela quer que ele vá**. Ele junta contas, cartões, planejamento, metas e investimentos em uma interface premium, calma e objetiva, sem a poluição visual de planilhas e sem a aparência genérica de dashboards.
+O Aurum Finances quer ser o lugar onde uma pessoa entende **para onde vai o seu dinheiro e para onde ela quer que ele vá**. A proposta é reunir contas, cartões, planejamento, metas e investimentos em uma interface calma e objetiva, em português brasileiro.
+
+Uma única conta de acesso deverá servir ao **Aurum Web** e ao **Aurum Mobile**. A pessoa poderá registrar uma despesa no celular e conferir seu efeito no saldo e no resultado do mês pelo navegador. Após a confirmação pelo servidor e a atualização das telas, o lançamento deverá aparecer uma única vez, com a mesma data e o mesmo valor.
+
+O backend centralizará os dados e os cálculos. Cada interface adaptará a navegação ao dispositivo e preservará a identidade visual, a acessibilidade e o significado dos indicadores. Para o mesmo período e a mesma data de referência, o resultado financeiro deverá coincidir nas duas interfaces.
 
 ## Público-alvo
 
@@ -30,7 +34,27 @@ O **dashboard** está pronto, com um cenário demonstrativo fictício e determin
 - **Gráficos:** fluxo de seis meses (barras) e despesas por categoria (rosca), com tooltips, teclado e alternativa em tabela ou lista.
 - **Privacidade visual:** a ocultação de valores troca os números por uma máscara em todo o dashboard, inclusive nos gráficos, mantendo proporções e percentuais. **É privacidade visual para usar o app em público, não um mecanismo de segurança:** os valores continuam no HTML.
 
-**Ainda não existe:** banco de dados, login, cadastro ou edição de lançamentos, pagamento de contas e integração bancária. O patrimônio líquido é simplificado (só contas e cartões).
+Na versão estável, o patrimônio líquido é simplificado (só contas e cartões). No ciclo da v0.4.0, a [etapa 04-A](DATABASE.md) acrescentou MySQL e Prisma locais, com desenvolvimento e testes isolados. O dashboard continua independente do banco. Ainda não há modelos financeiros persistidos, login, cadastro ou edição de lançamentos, pagamento de contas, integração bancária, API para o aplicativo ou sincronização.
+
+## Aurum Mobile
+
+**Android é a prioridade** para a primeira publicação na Google Play Store. A expansão para iOS será avaliada depois, sem condicionar o lançamento Android. A [trilha M01 a M09](ROADMAP.md#expansão-mobile) é complementar às fases web e ainda não começou.
+
+### MVP recomendado
+
+O primeiro aplicativo deverá permitir acompanhar o mês e registrar movimentos do dia a dia com conexão à internet.
+
+- Entrar com a mesma conta da web, recuperar o acesso e encerrar sessões.
+- Consultar contas, saldos, movimentos recentes e um dashboard mensal com receitas, despesas e resultado. Mostrar compromissos e vencimentos disponíveis, distinguindo previsto, realizado, valor zero e ausência de dados.
+- Registrar rapidamente receitas e despesas em conta e transferir entre contas próprias. Exibir a confirmação do servidor e permitir conferir o lançamento após uma falha de rede, sem duplicá-lo.
+- Atualizar os dados ao abrir, retomar ou reconectar o aplicativo e sob demanda. Indicar quando a informação pode estar desatualizada. Sem conexão, suspender novas gravações.
+- Oferecer temas claro e escuro, ocultação de valores, leitura por tecnologia assistiva e alternativas textuais aos gráficos, seguindo o [Design System](DESIGN_SYSTEM.md). A ocultação é apenas visual.
+
+### Expansões posteriores ao MVP
+
+Conforme os módulos web e seus contratos estiverem disponíveis, ampliar as operações para cartões, faturas, parcelamentos, gestão de compromissos e recorrências. Em seguida, avaliar orçamentos, metas e wishlist, relatórios e investimentos. Notificações de vencimentos sem detalhes sensíveis e desbloqueio local por biometria são opcionais para a primeira publicação.
+
+O uso offline completo, widgets, integrações bancárias e outros recursos avançados dependem de avaliação própria de utilidade, segurança e custo. Até a validação da autenticação, do isolamento e dos controles de segurança necessários, usar exclusivamente dados fictícios em todas as plataformas.
 
 ## Módulos planejados
 

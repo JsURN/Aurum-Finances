@@ -6,6 +6,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+### Etapa 04-A.7 — Evolução estratégica e preparação multiplataforma
+
+**Adicionado**
+
+- [ADR-019](ARCHITECTURE.md#adr-019--evolução-do-aurum-para-uma-plataforma-multiplataforma) sobre backend compartilhado, identidade única, segurança e impacto na modelagem da 04-B.
+- [Trilha complementar M01 a M09](ROADMAP.md#expansão-mobile) e proposta de [MVP Android](PRODUCT.md#aurum-mobile), com publicação futura na Google Play Store.
+
+**Alterado**
+
+- Visão de produto e planejamento da Fase 05 para avaliar autenticação web e nativa em conjunto. A etapa é exclusivamente documental. A versão, o banco, o dashboard e as dependências permanecem inalterados.
+
 ### Etapa 04-A — Infraestrutura local de persistência
 
 **Adicionado**

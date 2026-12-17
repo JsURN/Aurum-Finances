@@ -12,7 +12,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Produto e escopo
 
-O Aurum Finances é uma aplicação de gestão financeira pessoal em português brasileiro.
+O Aurum Finances é uma plataforma de gestão financeira pessoal em português brasileiro.
+Hoje existe o Aurum Web. O Aurum Mobile depende de autorização própria.
 Antes de começar, confira a branch, o estado do Git e o escopo autorizado. Consulte o
 [README](README.md), a [visão do produto](docs/PRODUCT.md) e o [roadmap](docs/ROADMAP.md).
 Apresente um plano antes de implementar uma nova fase. Não antecipe funcionalidades.
@@ -33,6 +34,8 @@ antes de implementar mudanças.
 - ADR-014 e ADR-015 descrevem o comportamento do dashboard.
 - ADR-010 e ADR-017 orientam testes, acessibilidade e compatibilidade.
 - ADR-003 e ADR-016 registram decisões sobre versões e segurança das dependências.
+- ADR-018 orienta o isolamento do MySQL local. O ADR-019 distingue as decisões
+  multiplataforma das propostas que ainda dependem de aprovação.
 
 Registre novas decisões arquiteturais ou revisões em ADRs. Identifique decisões
 provisórias e quando devem ser revistas.
@@ -77,8 +80,9 @@ Respeite a direção `app → features → components / lib / config` e as
   Use apenas placeholders em `.env.example` e dados fictícios em seeds, testes e exemplos.
 - Não exponha dados privados em logs, erros ou respostas desnecessárias ao cliente.
   A ocultação visual mantém os valores no HTML e não controla o acesso aos dados.
-- Até a autenticação, mantenha operações privadas indisponíveis publicamente.
-  Para dados privados, obtenha o `userId` da sessão no servidor e verifique o
+- Até validar a autenticação e os controles de segurança necessários, use somente
+  dados fictícios e mantenha operações privadas indisponíveis publicamente.
+  Para dados privados, derive o `userId` da identidade autenticada no servidor e verifique o
   proprietário em toda leitura e escrita. Nunca confie na identidade enviada pelo cliente.
 - Valide entradas externas antes da persistência. Use Zod quando incorporado ao projeto.
 - Mantenha desenvolvimento e testes isolados. Não execute testes destrutivos

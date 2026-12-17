@@ -1,8 +1,8 @@
 # Aurum Finances
 
-Plataforma full stack moderna de gestão financeira pessoal: receitas e despesas, contas bancárias, cartões de crédito e parcelas, planejamento mensal, metas e investimentos, com uma interface premium em português brasileiro.
+O Aurum Finances é uma plataforma de gestão financeira pessoal em português brasileiro. Hoje, o **Aurum Web** oferece um dashboard demonstrativo. O **Aurum Mobile** está no [planejamento](docs/PRODUCT.md#aurum-mobile), com prioridade para Android e publicação futura na Google Play Store. A meta é usar a mesma conta, os mesmos dados e as mesmas regras financeiras nos dois dispositivos.
 
-> 🚧 **Em desenvolvimento.** Fases 1 (Fundação), 2 (Design System) e 3 (Dashboard financeiro) concluídas, versão **0.3.0**. A Fase 4 começou pela infraestrutura local de persistência. Veja o [roadmap](docs/ROADMAP.md).
+> 🚧 **Em desenvolvimento.** A versão estável é a **v0.3.0** (Fases 1 a 3). No ciclo da v0.4.0, a infraestrutura local de persistência (04-A) está concluída. A modelagem (04-B), a autenticação, a API mobile e o aplicativo ainda não começaram. Veja o [roadmap](docs/ROADMAP.md) e o [ADR-019](docs/ARCHITECTURE.md#adr-019--evolução-do-aurum-para-uma-plataforma-multiplataforma).
 
 ## O que já funciona (v0.3.0)
 
@@ -30,7 +30,7 @@ Os números vêm de um motor de cálculo em centavos inteiros, com datas sem fus
 | Gráficos    | Recharts 3                                                          |
 | Qualidade   | ESLint 9, Prettier 3, Vitest 4, Playwright                          |
 | Banco local | MySQL 8.4 LTS, Docker Compose e Prisma ORM 7                        |
-| Planejado   | Auth.js, Zod                                                        |
+| Planejado   | Autenticação (decisão na Fase 05) e validação com Zod               |
 
 As versões e os motivos de cada uma estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#adr-003--versões-fixadas-e-incompatibilidades-conhecidas).
 

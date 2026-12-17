@@ -2,7 +2,9 @@
 
 Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 
-**Situação atual:** Fase 4 — Banco de dados em andamento. Versão estável **v0.3.0**.
+**Situação atual** — Fase 4 em andamento no ciclo da v0.4.0. A versão estável continua em **v0.3.0**. A etapa 04-A está concluída e publicada na branch `feature/database`. A 04-B e a trilha mobile aguardam autorização.
+
+## Trilha principal
 
 | #   | Fase                          | Status | Entregas principais                                                                                 |
 | --- | ----------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
@@ -10,7 +12,7 @@ Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 | 2   | Design System                 | ✅     | shadcn/ui, componentes base, temas, App Shell, componentes financeiros, Vitest, Playwright          |
 | 3   | Dashboard financeiro          | ✅     | `/dashboard` com dados demonstrativos: filtro de período, indicadores, gráficos, vencimentos, metas |
 | 4   | Banco de dados                | 🚧     | MySQL, Prisma (estável), schema inicial em centavos, seeds fictícios                                |
-| 5   | Autenticação                  | ⏳     | Auth.js, sessão, proteção de rotas, isolamento por `userId`                                         |
+| 5   | Autenticação                  | ⏳     | Auth.js ou alternativa, sessões web e nativas, proteção de rotas e isolamento por `userId`          |
 | 6   | Contas e transações           | ⏳     | CRUD de contas, receitas, despesas, transferências, categorias, Zod                                 |
 | 7   | Cartões de crédito e parcelas | ⏳     | Faturas por ciclo, parcelamento sem dupla contagem, pagamento de fatura                             |
 | 8   | Recorrências                  | ⏳     | Regras de repetição e geração de lançamentos                                                        |
@@ -24,11 +26,30 @@ Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 ## Fase 4 — Banco de dados
 
 - ✅ **04-A** — [Infraestrutura local](DATABASE.md) com MySQL, Prisma, ambientes isolados e testes de conexão. O dashboard continua demonstrativo.
+- 🚧 **04-A.7** — Visão multiplataforma e [ADR-019](ARCHITECTURE.md#adr-019--evolução-do-aurum-para-uma-plataforma-multiplataforma) em revisão para aprovação. Etapa exclusivamente documental.
 - ⏳ **04-B** — Modelagem, integridade por proprietário, centavos, datas de calendário e migrations.
 - ⏳ **04-C** — Seed fictício, consultas e testes de equivalência com o motor financeiro.
 - ⏳ **04-D** — Regressão, segurança, documentação e preparação da release.
 
-A autenticação permanece na Fase 5. Até lá, os dados são fictícios e operações privadas ficam indisponíveis publicamente (ADR-018).
+Na 04-B, revisar a [matriz de impactos](ARCHITECTURE.md#impactos-na-04-b) antes de aprovar o modelo. Na 04-C, comparar os resultados das duas fontes com os mesmos períodos e a mesma data de referência. A autenticação permanece na Fase 05. Até validar autenticação, isolamento e segurança, usar apenas dados fictícios e manter operações privadas indisponíveis publicamente.
+
+## Expansão mobile
+
+**Primeiro momento recomendado** — concluir a Fase 04 e aprovar na 05 uma solução de identidade que atenda aos dois clientes. Com o isolamento por usuário testado, iniciar M01. Assim que M01 validar o contrato e uma primeira leitura autenticada com dados fictícios, iniciar o aplicativo em M02, em paralelo à Fase 06. Cada etapa requer aprovação própria. O início do aplicativo independe da conclusão das Fases 07 a 14.
+
+| Etapa | Fase                                       | Status | Dependências e entrega                                                                                                                                                                   |
+| ----- | ------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M01   | Arquitetura e API compartilhada            | ⏳     | 04 e 05. Aprovar organização do código, contratos versionados, erros e compatibilidade. Validar uma leitura autenticada e a recusa de acesso cruzado.                                    |
+| M02   | Fundação React Native e Expo               | ⏳     | M01. Confirmar a stack e gerar o primeiro build Android com navegação, ambientes e testes básicos.                                                                                       |
+| M03   | Design System Mobile                       | ⏳     | M02 e 02. Adaptar tokens, tipografia, temas, ocultação, alvos de toque e acessibilidade nativa.                                                                                          |
+| M04   | Autenticação e sincronização               | ⏳     | M01 a M03 e 05. Testar login, recuperação, revogação, troca de conta e atualização entre dispositivos.                                                                                   |
+| M05   | Dashboard Mobile                           | ⏳     | M04, 03, 04-C e consultas autorizadas de contas da 06. Conferir saldos, movimentos e resumo mensal com o motor web.                                                                      |
+| M06   | Operações financeiras                      | ⏳     | M05 e escritas da 06. Entregar receitas, despesas e transferências do MVP com idempotência e testes de concorrência.                                                                     |
+| M07   | Recursos nativos, notificações e biometria | ⏳     | M04 e contratos de vencimentos disponíveis. Avaliar permissões e exposição em tela bloqueada. Pode seguir em paralelo a M05 e M06 ou ficar para depois do MVP.                           |
+| M08   | Testes e beta fechado                      | ⏳     | M06 e recursos de M07 selecionados. Verificar em aparelhos reais acessibilidade, falhas de rede, compatibilidade com clientes antigos, privacidade e controles da 13 aplicáveis ao beta. |
+| M09   | Publicação na Google Play Store            | ⏳     | M08 aprovado, segurança da 13 e backend em produção da 14. Revisar assinatura, políticas, dados declarados, exclusão de conta, monitoramento e plano de reversão antes do lançamento.    |
+
+**Depois do [MVP](PRODUCT.md#aurum-mobile)** — liberar cada ampliação quando a regra e o contrato correspondentes estiverem validados no servidor. Cartões, faturas e parcelas dependem da 07, recorrências da 08, orçamentos da 09, metas da 10, relatórios da 11 e investimentos da 12. A gestão de compromissos exige operações próprias além da consulta da 04-C. A publicação Android não exige uma versão iOS.
 
 ## Fase 3 — Dashboard financeiro
 

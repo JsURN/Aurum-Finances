@@ -2,17 +2,17 @@
 
 ## Visão geral
 
-O Aurum é um monólito full stack em **Next.js (App Router)**. Server Components e Server Actions concentram o acesso a dados no servidor, e a UI é renderizada majoritariamente no servidor, com ilhas de interatividade no cliente.
+O Aurum Web é um monólito modular em **Next.js (App Router)**. Server Components consultam os dados no servidor, onde a maior parte da interface é renderizada. As mutações por Server Actions estão planejadas.
 
 ```
 Navegador ──► Next.js (App Router)
                ├─ Server Components  → leitura (queries)
                ├─ Server Actions     → mutações (Zod + userId da sessão)
                └─ Prisma ORM ──► MySQL          (Fase 4)
-               Auth.js → sessão / userId        (Fase 5)
+               Identidade → sessão / userId     (Fase 5)
 ```
 
-O diagrama inclui as fases futuras. Na 04-A, apenas as verificações locais usam MySQL. A fonte do dashboard continua sendo o cenário demonstrativo (ADR-011 e ADR-018).
+O diagrama representa a web e inclui as fases futuras. Na 04-A, apenas as verificações locais usam MySQL. A fonte do dashboard continua sendo o cenário demonstrativo (ADR-011 e ADR-018). O [ADR-019](#adr-019--evolução-do-aurum-para-uma-plataforma-multiplataforma) descreve a evolução planejada e a avaliação de Auth.js na Fase 05.
 
 ## Estrutura de diretórios
 
@@ -341,9 +341,138 @@ app  ──►  features  ──►  components · lib · config
 - **Provisório até a Fase 5** — somente dados fictícios e operações internas. Não há rotas de diagnóstico nem operações públicas sobre dados privados. Na 04-B modelar a propriedade dos dados. Qualquer acesso privado futuro exige a identidade da sessão no servidor.
 - **Consequências** — o dashboard, os unitários e o build funcionam sem banco. O cliente precisa ser gerado após a instalação. O acesso local é somente de leitura e a autenticação usa a chave pública obtida pelo daemon local. Veja [operação, limites e recuperação](DATABASE.md).
 
+### ADR-019 — Evolução do Aurum para uma plataforma multiplataforma
+
+**Status** — visão e limites arquiteturais aprovados na 04-A.7. As recomendações técnicas abaixo dependem de decisões nas fases indicadas. Esta etapa é documental. Ainda não há aplicativo nativo, API compartilhada, autenticação nem modelos de domínio no Prisma.
+
+**Contexto** — um lançamento feito no celular deve produzir o mesmo resultado no navegador, inclusive quando a conexão cai depois de o servidor confirmar a gravação. Um aplicativo instalado também pode ficar várias versões atrás do servidor.
+
+#### Decisões aprovadas
+
+- Aurum Web e Aurum Mobile terão uma única conta por pessoa, dados sincronizados e uma base de produção comum. Manter o isolamento entre desenvolvimento, testes e produção (ADR-018).
+- Manter o Next.js como monólito modular enquanto atender aos requisitos. Autenticar, validar as entradas, autorizar cada operação por proprietário e executar as regras financeiras no servidor. Somente o backend acessa o MySQL pelo Prisma.
+- Preservar os módulos do ADR-001 e os cálculos dos ADRs 002 e 011 a 013. A compra é despesa na data da compra. Pagamento de fatura e transferência própria ficam fora de receitas e despesas. Um compromisso quitado não soma seu valor ao lançamento que o realizou.
+- Priorizar Android e futura distribuição pela Google Play Store. Adaptar o [Design System](DESIGN_SYSTEM.md) a componentes nativos com Fraunces, Manrope, tokens semânticos, temas, ocultação de valores e acessibilidade. Adiar iOS.
+
+Fluxo conceitual para dados privados, com a camada HTTP do aplicativo ainda em avaliação.
+
+```text
+Aurum Web (Server Components e Actions)     Aurum Mobile (API via HTTPS)
+                   └───────────────┬─────────────────┘
+                                   ↓
+                Next.js · autenticação e validação de entradas
+                                   ↓
+            Serviços por domínio e autorização por proprietário
+                                   ↓
+            Regras financeiras e acesso a dados → Prisma → MySQL
+```
+
+O servidor web pode chamar as funções das features diretamente. Uma Server Action e um Route Handler que registrem a mesma despesa devem usar o mesmo serviço, com as mesmas verificações. O dashboard preserva `getDashboardData` no servidor, `FinanceDataset`, cálculos puros, seletores e `DashboardData`. A camada HTTP só adapta entradas e saídas. Isso evita uma chamada de rede interna, como orienta o [guia do Next.js](https://nextjs.org/docs/app/guides/backend-for-frontend).
+
+#### Impactos na 04-B
+
+**Recomendação** — manter as sete entidades previstas. A visão multiplataforma reforça a integridade do modelo desde a primeira migration. As estruturas específicas de autenticação e sincronização dependem de escolhas posteriores.
+
+| Classificação                    | Impacto e critério de revisão                                                                                                                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Necessário na Fase 04-B          | Definir identificadores estáveis, independentes de dispositivo, e-mail e provedor de login. `User` é a raiz de propriedade. Cada registro financeiro deve ter proprietário inequívoco.                                                                             |
+| Necessário na Fase 04-B          | Assegurar integridade referencial, índices e ações de atualização e exclusão explícitas. Impedir vínculos cruzados também no banco, com chaves estrangeiras compostas onde apropriado.                                                                             |
+| Necessário na Fase 04-B          | Dimensionar centavos inteiros e limites de somas. Preservar dias civis, meses de referência e instantes de criação e atualização definidos pelo servidor. Separar persistência, domínio e contrato público.                                                        |
+| Necessário na Fase 04-B          | Definir as unidades atômicas e as restrições de unicidade de negócio já conhecidas. Planejar testes com dois proprietários, referências inválidas, falha parcial e operações concorrentes.                                                                         |
+| Necessário em uma fase posterior | Na 04-C, comprovar equivalência com a demo. Na 05, definir vínculos de identidade e sessões. Na 06 e antes de cada escrita pública, implementar transações, controle de concorrência e idempotência. Em M01 e M04, validar contratos e atualização entre clientes. |
+| Opcional                         | Avaliar IDs opacos gerados fora do banco, se houver necessidade concreta. Considerar revisão explícita por registro, histórico de mudanças e marcadores de exclusão somente se a estratégia de conflitos ou sincronização incremental exigir.                      |
+| Desnecessário                    | Banco ou usuário por plataforma, conexão móvel ao MySQL, tabelas espelho, colunas de dispositivo em lançamentos e estruturas antecipadas para filas offline, notificações ou biometria.                                                                            |
+
+Na revisão da 04-B, conferir os vínculos do [contrato financeiro atual](../src/features/dashboard/types/finance.ts).
+
+- **User, FinancialAccount e Category** — manter a identidade interna estável. Vincular contas e categorias à pessoa e preservar o saldo inicial com sinal e o tipo de fluxo da categoria.
+- **CreditCard** — exigir conta de pagamento do mesmo proprietário. Preservar dias de fechamento e vencimento. A regra de faturas continua provisória até a Fase 07 (ADR-013).
+- **Transaction** — exigir valor positivo e vínculos compatíveis com o tipo do movimento. Transferências entre contas devem ligar contas distintas do mesmo proprietário. As duas pontas formam uma única operação. Compras no cartão e pagamentos de fatura devem apontar para cartões da mesma pessoa.
+- **Commitment** — validar conta, categoria e eventual lançamento de quitação do mesmo proprietário. Impedir que duas confirmações concorrentes quitem a mesma previsão duas vezes.
+- **Goal** — manter a conta vinculada sob o mesmo proprietário, o alvo em centavos e a precisão mensal do prazo.
+
+Por exemplo, avaliar uma referência de `(userId, accountId)` para uma chave única `(userId, id)` de `FinancialAccount`. Validar a migration e os índices gerados contra as [regras do MySQL](https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html) no ambiente de testes. A aplicação ainda precisa autorizar a leitura e a escrita. Dois gastos legítimos podem ter a mesma data, descrição e quantia. Essa combinação seria uma chave incorreta para deduplicação.
+
+#### Direcionamento preliminar para a API e a sincronização
+
+Em M01, avaliar REST versionada, por exemplo `/api/v1`, com [Route Handlers do Next.js](https://nextjs.org/docs/app/getting-started/route-handlers). Cada rota é uma entrada pública que exige proteção própria. As Server Actions continuam específicas da web.
+
+| Tema            | Proposta de contrato                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entrada e saída | Documentar por operação em [OpenAPI](https://spec.openapis.org/oas/latest.html) os parâmetros, permissões, limites, exemplos fictícios, respostas e erros. Compartilhar esquemas e tipos de DTO, validar em tempo de execução no servidor e expor só campos necessários. Nunca retornar modelos Prisma diretamente.                                                                                                    |
+| Identidade      | Obter o usuário da sessão ou credencial verificada. Aplicar esse escopo a consultas, agregações, alterações e a cada ID relacionado. Impedir cache compartilhado de respostas privadas.                                                                                                                                                                                                                                |
+| Dinheiro        | Propor `amountCents` como string decimal inteira no JSON, por exemplo `"12345"` para R$ 123,45. Validar formato, sinal e faixa antes da conversão. Serializar [BigInt do Prisma](https://www.prisma.io/docs/orm/prisma-client/special-fields-and-types) explicitamente em base 10. Manter o tipo de cada campo estável. Ao entrar no motor, usar `toSafeCents` e rejeitar overflow. Preservar `null` e zero distintos. |
+| Tempo           | Datas civis em `AAAA-MM-DD`, períodos em `AAAA-MM` e instantes técnicos em UTC com sufixo `Z`. O servidor fornece a data de referência. Evitar converter vencimentos para o fuso do dispositivo.                                                                                                                                                                                                                       |
+| Erros           | Avaliar [Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) com status HTTP, código estável, campos inválidos e identificador de correlação. Diferenciar sessão inválida, acesso negado, falha de validação e conflito. Omitir dados privados, SQL e detalhes internos.                                                                                                                                     |
+| Paginação       | Limitar o tamanho da página. Usar cursor opaco e ordem determinística, por exemplo data e ID. Validar o vínculo do cursor com proprietário e filtros em cada leitura.                                                                                                                                                                                                                                                  |
+| Compatibilidade | Evoluir a versão com adições opcionais compatíveis. Testar clientes anteriores. Para quebras, publicar nova versão, documentar migração e definir prazo de convivência antes de retirar a antiga.                                                                                                                                                                                                                      |
+
+**Reenvio de uma despesa** — a partir da 06, gerar uma chave de idempotência por intenção e reutilizá-la após perda da resposta. No servidor, garantir unicidade por proprietário, operação e chave. Confirmar a gravação e o registro do resultado na mesma transação. Uma repetição com o mesmo conteúdo recupera o resultado. Conteúdo diferente com a mesma chave gera conflito. Tratar corridas entre pedidos simultâneos e documentar a janela de retenção. Após essa janela, reconciliar antes de reenviar.
+
+**Edições concorrentes** — distinguir reenvio de duas edições independentes. Verificar a versão lida na própria gravação atômica ou usar bloqueio adequado à operação. Diante de uma edição desatualizada, retornar conflito e solicitar nova leitura antes de substituir dados. Testar rollback de transferências e quitações simultâneas.
+
+**Sincronização inicial** — em M04, consultar o estado confirmado pelo servidor ao abrir, retomar, reconectar e atualizar manualmente. Após uma escrita, invalidar as consultas afetadas, inclusive saldos e dashboard. Separar caches por identidade e limpá-los ao sair ou trocar de conta. O outro dispositivo observará a mudança na próxima atualização. Para sincronização incremental futura, avaliar cursor de mudanças que cubra empates, exclusões e retomada. `updatedAt` isolado pode perder alterações.
+
+#### Autenticação e alternativas para a Fase 05
+
+O ADR-003 deixou a escolha em aberto. [Auth.js oferece sessões web por JWT ou banco](https://authjs.dev/concepts/session-strategies). A sessão em banco facilita revogação por dispositivo e saída global, com o custo de uma consulta adicional. A sessão web, por si só, não define um protocolo de acesso nativo à API. Os [mantenedores do Auth.js](https://github.com/nextauthjs/next-auth#readme) recomendam avaliar Better Auth para novos projetos.
+
+| Alternativa                                                                           | Vantagem                                                                               | Custo ou risco a validar                                                                                                     |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Auth.js na web e provedor OpenID Connect comum aos dois clientes                      | Preserva a opção web original e delega o fluxo nativo ao provedor.                     | Conciliar sessões locais, tokens, recuperação e revogação entre duas integrações.                                            |
+| Better Auth com [integração Expo](https://www.better-auth.com/docs/integrations/expo) | Uma solução para web e aplicativo com suporte documentado para Expo.                   | Validar o mecanismo nativo de sessão, redirecionamentos, armazenamento, compatibilidade com Prisma e manutenção dos plugins. |
+| Provedor OpenID Connect gerenciado para ambos                                         | Centraliza autenticação e recuperação, com menos infraestrutura própria de identidade. | Avaliar custos, disponibilidade, portabilidade, tratamento de dados por terceiros e suporte a revogação.                     |
+
+**Recomendação** — comparar primeiro Better Auth e um provedor OpenID Connect comum em uma prova de conceito autorizada na 05. Manter Auth.js entre os candidatos se trouxer uma vantagem concreta na web. Aprovar a solução em ADR próprio nessa fase, antes de M01, sem exigir a criação do aplicativo. Validar a integração em aparelho real em M04.
+
+- **Web** — preferir sessão revogável no servidor, cookie com `HttpOnly`, `Secure` e `SameSite` adequado ao fluxo de login, expiração e proteção contra CSRF. Verificar a sessão em cada operação privada, inclusive fora do layout protegido. Ver [autenticação no Next.js](https://nextjs.org/docs/app/guides/authentication).
+- **Aplicativo** — tratar o app como cliente público, sem segredo embutido. Para OAuth, usar Authorization Code com PKCE (S256) no navegador do sistema, retorno registrado e validado e proteção contra falsificação do fluxo. Usar [OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html) para identidade quando aplicável. Seguir a [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html) e o [guia do Expo](https://docs.expo.dev/guides/authentication/). Não copiar o cookie do navegador para o aplicativo.
+- **Tokens, quando necessários** — usar acesso de curta duração e escopo restrito à API. Validar emissor, destinatário, validade e permissões, além da assinatura para tokens assinados. Recusar tokens de identidade como credencial da API. Para renovação em cliente público, usar rotação com detecção de reuso ou vínculo criptográfico à instância, com expiração e revogação ([RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html)).
+- **Ciclo de vida** — permitir sair deste dispositivo ou de todos. [Revogar no servidor](https://www.rfc-editor.org/rfc/rfc7009.html) sessões e credenciais de renovação correspondentes. Definir e testar o prazo máximo de validade residual do acesso já emitido, inclusive após perda do aparelho. Limpar segredos e dados locais ao sair. Biometria apenas complementa o desbloqueio local.
+- **Recuperação e login social** — prever [recuperação de conta](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) com resposta que não revele a existência da conta, prova de uso único com expiração e revogação das sessões comprometidas. Para login social futuro, associar emissor e identificador do sujeito ao mesmo `User` com vinculação verificada. Não unir contas apenas pela coincidência de e-mail.
+
+#### Stack mobile preliminar
+
+Reavaliar compatibilidade, suporte, licenças e custos em M02. Nenhuma versão ou dependência mobile foi definida.
+
+| Candidato                                                                                                                        | Adequação ao Aurum e limite                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [React Native e Expo](https://reactnative.dev/docs/environment-setup) com [TypeScript](https://docs.expo.dev/guides/typescript/) | Aproveitam experiência em React e tipos de contratos. Exigem componentes nativos e testes Android próprios. Verificar a compatibilidade de módulos nativos com o SDK escolhido.                            |
+| [Expo Router](https://docs.expo.dev/router/introduction/)                                                                        | Rotas por arquivos facilitam organizar telas e links de retorno. Validar destinos e parâmetros antes de navegar, mantendo autorização no servidor.                                                         |
+| [Expo SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/)                                                       | Proteger pequenas credenciais com o Keystore no Android. Prever novo login se a chave ficar indisponível ou o app for reinstalado. Manter extratos e senhas fora desse armazenamento.                      |
+| [TanStack Query](https://tanstack.com/query/latest/docs/framework/react/react-native)                                            | Coordenar cache, invalidação e novas leituras com eventos de foco e conectividade. Evitar persistência financeira local por padrão. A biblioteca sozinha não resolve conflitos nem duplicação de escritas. |
+| [Expo EAS Build](https://docs.expo.dev/build/introduction/) e [envio ao Google Play](https://docs.expo.dev/submit/android/)      | Avaliar builds Android assinados e distribuição por canais de teste. Comparar custo e custódia das chaves com CI própria. O envio do pacote não garante aprovação na loja.                                 |
+
+#### Organização do repositório
+
+| Critério                     | Repositórios separados                                                                               | Monorepo                                                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Complexidade e impacto atual | Preserva a raiz web e facilita separar permissões. Duplica parte da configuração.                    | Exige planejar caminhos, resolução de módulos, geração Prisma, builds e implantação da web.                         |
+| Reuso e manutenção           | Compartilhar contratos e tokens por artefatos publicados. Coordenar mudanças em mais de uma revisão. | Permite revisar contrato e consumidores juntos. Exige limites de importação para excluir código de servidor do app. |
+| Dependências                 | Cada cliente resolve sua árvore e pode atualizar em ritmo próprio. Maior chance de divergência.      | Facilita alinhar ferramentas. Requer verificar conflitos de React, bibliotecas nativas e ferramentas de build.      |
+| Testes e CI/CD               | Pipelines independentes precisam verificar compatibilidade contra o contrato publicado.              | Testar pacotes e consumidores afetados. Separar credenciais, pipelines e entregas web e Android.                    |
+| Versionamento                | Versionar artefatos e coordenar adoção em cada repositório.                                          | Mudanças atômicas no código, com versões e lançamentos independentes de API e aplicativos.                          |
+
+**Recomendação** — manter a estrutura atual. Em M01, quando o segundo cliente estiver autorizado, medir a frequência das mudanças compartilhadas e o custo de migrar a web. Preferir [monorepo](https://docs.expo.dev/guides/monorepos/) se houver reuso frequente sob a mesma equipe e os builds isolados forem viáveis. Se permissões, dependências ou ciclos independentes prevalecerem, separar os repositórios e publicar contratos versionados.
+
+Uma organização possível seria `apps/web`, `apps/mobile`, `packages/contracts` e `packages/design-tokens`. Só extrair `packages/domain` para funções puras com consumidores comprovados. As decisões financeiras continuam no servidor. Não há reorganização nem introdução de workspaces ou Turborepo nesta etapa.
+
+#### Consequências, dependências e decisões adiadas
+
+O backend único reduz o risco de divergência nos saldos e concentra a disponibilidade e a recuperação dos dois clientes. Contratos compatíveis e testes de isolamento passam a fazer parte da entrega de cada módulo exposto. Microserviços acrescentariam operação distribuída sem uma necessidade demonstrada. Reavaliar a separação apenas diante de requisitos concretos de escala, isolamento ou implantação.
+
+A 04-B define integridade e a 04-C prova equivalência. A 05 decide identidade e autorização. M01 decide API e organização do código. M02 pode começar junto à 06 após a primeira leitura protegida de M01. M04 valida sincronização e M06 depende das escritas da 06. A [trilha completa](ROADMAP.md#expansão-mobile) condiciona a publicação à segurança e à operação do backend. Ficam adiados o protocolo incremental, o modo offline completo, as integrações avançadas e iOS.
+
 ## Segurança (diretrizes)
 
-- O `userId` vem sempre da sessão no servidor. Toda query filtra por ele.
-- Toda entrada externa é validada com Zod antes de chegar ao banco.
-- Os segredos ficam apenas em variáveis de ambiente, e o `.env` está no `.gitignore`.
+Estas diretrizes permanentes se aplicam a ambos os clientes. Até validar autenticação, isolamento e controles de segurança, usar exclusivamente dados fictícios e manter operações privadas indisponíveis publicamente.
+
+- Exigir [HTTPS para toda comunicação externa em produção](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html). Manter MySQL em rede privada, sem exposição pública. Restringir permissões por serviço e ambiente.
+- Derivar `userId` exclusivamente da identidade autenticada no servidor. Nunca confiar no valor enviado pelo cliente. Verificar propriedade em toda leitura e escrita, inclusive nos acessos internos.
+- Validar toda entrada externa antes da persistência. Zod está previsto para a Fase 06. Limitar requisições conforme o risco, sobretudo em login, recuperação e operações financeiras.
+- Proteger credenciais e permitir revogação por dispositivo e global. Minimizar dados no cliente, nas respostas e em telemetria. Excluir tokens, informações financeiras e dados pessoais desnecessários de logs, relatórios de falha e notificações.
+- Proteger backups com criptografia e acesso restrito. Definir retenção, objetivos de recuperação e testes periódicos de restauração isolada. Prever como reaplicar exclusões após restauração.
+- Para a [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm), mapear finalidades, bases legais, operadores, retenção e atendimento aos direitos dos titulares. Planejar exclusão da conta única e dos dados associados em todas as plataformas, com verificação de identidade, revogação, confirmação e comunicação de eventuais retenções justificadas.
+- Antes do beta e da publicação, revisar as políticas vigentes da Google Play, permissões, SDKs, política de privacidade e declarações de [Segurança dos dados](https://support.google.com/googleplay/android-developer/answer/10787469?hl=pt-BR). Se o app permitir criar conta, prever solicitação de [exclusão no app e por link web](https://support.google.com/googleplay/android-developer/answer/13327111?hl=pt-BR). A conformidade jurídica e regulatória depende de validação específica.
+- Manter segredos do servidor em variáveis de ambiente ou arquivos privados de secrets, conforme o [guia do banco local](DATABASE.md). Nunca versionar credenciais nem distribuí-las com o aplicativo.
 - Header `x-powered-by` desabilitado. Headers de segurança (CSP etc.) entram na Fase 13.

@@ -6,6 +6,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+### Etapa 04-0 — Transição do Claude Code para o OpenAI Codex
+
+**Alterado**
+
+- Instruções permanentes de desenvolvimento consolidadas no `AGENTS.md`, com o bloco gerenciado pelo Next.js e o `CLAUDE.md` preservados. A transição manteve a arquitetura e as regras de cálculo financeiro.
+
+**Corrigido**
+
+- Vulnerabilidade de baixa severidade [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w) no `minimatch`, dependência transitiva de desenvolvimento do `@typescript-eslint/typescript-estree`. Atualização pontual de 11.0.9 para 11.0.13 no lockfile, sem alteração no `package.json`.
+
+**Verificado**
+
+- Após a correção, a validação da v0.3.0 no Ubuntu 24.04 LTS confirmou a aprovação do `npm run check`, do build de produção e dos 629 testes (469 unitários e 160 de navegador).
+- `npm audit` e `npm audit --omit=dev` reportaram zero vulnerabilidades.
+
 ## [0.3.0] — 2026-12-01
 
 Fase 3 — Dashboard financeiro concluída: `/dashboard` com motor financeiro demonstrativo, filtros de período, gráficos interativos, alertas de vencimento e privacidade visual. Ainda sem banco de dados, login ou CRUD (Fases 4 a 6).

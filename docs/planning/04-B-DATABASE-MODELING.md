@@ -2,19 +2,19 @@
 
 **Modelagem financeira, integridade referencial e isolamento por proprietário**
 
-> **Planejamento preliminar — aguardando aprovação.** O schema Prisma, as constraints SQL e a minuta do ADR-020 são propostas para revisão. O versionamento deste relatório não aprova as decisões nem autoriza a implementação da Fase 04-B.
+> **04-B.1 — contratos formalizados no [ADR-020](../ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira).** A aprovação cobre o modelo lógico e as diretrizes operacionais. O schema e o SQL das seções 9 e 10 continuam propostas sem implementação. A entrega documental da 04-B.1 foi aceita.
 
-17 de dezembro de 2026 · Branch `feature/database` · Base da análise `06e5aba`
+Análise original de 17 de dezembro de 2026 em `06e5aba` · Revisão documental da 04-B.1 sobre `91dc34c` · Branch `feature/database`
 
 ## 1. Resumo executivo
 
-**VALIDADO** — é possível representar o cenário atual com sete entidades, um lançamento por movimento e uma identidade de domínio independente de login. A CLI do Prisma 7.10.1 aceitou em memória o texto da seção 9. O motor existente reproduziu 13 períodos sem acessar o banco.
+**Evidência preliminar** — é possível representar o cenário atual com sete entidades, um lançamento por movimento e uma identidade de domínio independente de login. A CLI do Prisma 7.10.1 aceitou em memória o texto da seção 9. O motor existente reproduziu 13 períodos sem acessar o banco.
 
-**ATENÇÃO** — proponho que o proprietário faça parte da chave primária dos registros financeiros. Assim, qualquer vínculo entre eles precisa resolver o par proprietário e registro. Uma segunda proteção liga a categoria ao fluxo correto. A principal escolha funcional é se um lançamento pode quitar mais de uma previsão. A versão proposta admite uma quitação individual e exige aprovação dessa restrição.
+**Decidido na 04-B.1** — os seis tipos financeiros pertencem a `User`. A chave primária inclui o proprietário e cada classificação referencia também o fluxo da categoria. A quitação individual é provisória. Ver as [decisões e seus limites](#27-decisões-da-04-b1).
 
-**PENDENTE** — decisões da seção 27, teste real do DDL, cliente gerado, credenciais de migration, ensaio de concorrência, medição de espaço e regressão. A 04-C continua responsável pela equivalência de dados persistidos. A 05 decide identidade de acesso. Não há implementação nesta entrega.
+**PENDENTE** — teste real do DDL, cliente gerado, credenciais de migration, ensaio de concorrência, medição de espaço e regressão. A 04-C continua responsável pela equivalência de dados persistidos. A 05 decide identidade de acesso. As validações preliminares registradas aqui são históricas.
 
-**BLOQUEADO** — nenhum impedimento para o planejamento. A escrita com a credencial operacional atual é intencionalmente indisponível.
+**Escopo** — a credencial operacional continua limitada à leitura. A 04-B.1 não autoriza provisionamento, implementação ou implantação.
 
 ## 2. Estado do repositório e evidência
 
@@ -29,7 +29,7 @@
 | Histórico informado       | 494 unitários + 160 navegador + 4 integração + 6 operacionais = 664. Últimas auditorias informadas sem vulnerabilidades. Nenhuma dessas verificações foi repetida como suíte                            |
 | Decisões                  | ADR-001 a ADR-019 presentes. Aplicam-se especialmente 001, 002, 005, 010 a 015 e 017 a 019. Preservar overrides do ADR-018                                                                              |
 
-O commit de estratégia está no HEAD. O texto do roadmap ainda chama a 04-A.7 de “em revisão”. Para esta análise prevalece a aprovação informada pelo responsável. Corrigir a indicação em uma futura atualização autorizada.
+A tabela retrata a análise original. A indicação da 04-A.7 foi corrigida no [roadmap](../ROADMAP.md#fase-4--banco-de-dados) na revisão da 04-B.1.
 
 **Inspeções realizadas** — `git status --short --branch`, `git rev-parse HEAD`, `git log`, `git diff`, consulta a tags, manifesto, lockfile, AGENTS, README, documentos de produto, roadmap, arquitetura, operação do banco, organização das features e guia local do Next.js sobre segurança de dados. Inspeção dos tipos, demo, funções, seletores, testes unitários e infraestrutura. Apenas dados fictícios foram processados.
 
@@ -84,10 +84,12 @@ A 04-C deve comparar o DTO completo, inclusive IDs, ordem, datas, nulos, status,
 
 ## 4. Matriz de correspondência
 
-| Contrato atual                              | Persistência proposta | Reconstrução e cuidado                                                                                                |
+A matriz relaciona o [contrato do motor](../../src/features/dashboard/types/finance.ts) às sete entidades do ADR-020. Cada coleção financeira usa `(userId, id)` na persistência. O adaptador só reconstrói IDs simples depois de delimitar um único proprietário. O início do histórico é explícito. O mapeamento em `User.historyStart` segue a proposta da seção 6.
+
+| Contrato atual                              | Persistência prevista | Reconstrução e cuidado                                                                                                |
 | ------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Proprietário implícito da demo              | `User.id`             | Um usuário fictício da futura carga. A identidade de quem acessa virá da sessão verificada na 05                      |
-| `historyStart`                              | `User.historyStart`   | Âncora financeira comum a todas as contas, independente de cadastro e primeira movimentação                           |
+| `historyStart`                              | `User.historyStart`   | Dia civil em `DATE`. O saldo inicial vale na véspera, independentemente da data do cadastro                           |
 | `source`, `asOf`, `coverage.start/end`      | Contexto da consulta  | Na 04-C usar a configuração explícita do cenário. Futuramente referência do servidor e política de cobertura da fonte |
 | `accounts[]: Account`                       | `FinancialAccount`    | `id, name, kind, institution, openingBalanceCents`. Preservar sinal e nulo                                            |
 | `cards[]: CreditCard`                       | `CreditCard`          | `id, name, limitCents, closingDay, dueDay, paymentAccountId`                                                          |
@@ -98,8 +100,8 @@ A 04-C deve comparar o DTO completo, inclusive IDs, ordem, datas, nulos, status,
 | `ExpenseTransaction.payment.method=card`    | `expense`             | `cardId, categoryId` e `categoryFlow=expense`. Montar `payment` com o cartão                                          |
 | `TransferTransaction`                       | `transfer`            | `fromAccountId, toAccountId` distintos. Uma linha, dois efeitos                                                       |
 | `InvoicePaymentTransaction`                 | `invoice-payment`     | `fromAccountId, cardId, invoiceDueDate`. A data efetiva fica em `date`                                                |
-| `commitments[]: Commitment`                 | `Commitment`          | `id, description, dueDate, amountCents, flow, categoryId, accountId, settledByTransactionId`                          |
-| `goals[]: Goal`                             | `Goal`                | `id, name, targetCents, deadline, accountId`. O prazo é só ano e mês                                                  |
+| `commitments[]: Commitment`                 | `Commitment`          | `id, description, dueDate, amountCents, flow, categoryId, accountId, settledByTransactionId` (0..1 por lançamento)    |
+| `goals[]: Goal`                             | `Goal`                | `id, name, targetCents, deadline, accountId`. Prazo em `CHAR(7)` no formato `AAAA-MM`                                 |
 | `InvoiceState` e `InvoiceSummary`           | Derivados             | Ciclos por cartão, compras e pagamentos até o corte. ID de exibição formado por cartão e vencimento                   |
 | `period, navigation`                        | Derivados             | Cobertura, mês pedido e referência. Período inválido ou repetido recebe o mês padrão limitado à cobertura             |
 | `summary, cashFlow, categories`             | Derivados             | Saldos, patrimônio, resultado, previsão, comparativos, janela de seis meses e até seis grupos de categoria            |
@@ -118,7 +120,7 @@ A 04-C deve comparar o DTO completo, inclusive IDs, ordem, datas, nulos, status,
 | UUIDv7                  | Mesmo tamanho do v4                                                                                       | Prefixo temporal favorece localidade dentro de cada usuário. Revela horário aproximado. Não representa data financeira, sequência estrita nem segredo                                                                        |
 | CUID2                   | [Tipicamente 24 caracteres](https://github.com/paralleldrive/cuid2), tamanho a confirmar conforme gerador | Suporte `cuid(2)` no Prisma, boa ergonomia para URLs. Sem ordenação temporal e com convenção de geração menos interoperável que UUID                                                                                         |
 
-**Proposta** — gerar UUIDv7 pelo Prisma com `@default(uuid(7))` em todos os modelos. Usar `VARCHAR(48)` em IDs e referências, com a mesma collation binária `utf8mb4_0900_bin` nas colunas de identificação. Admite os 39 caracteres já observados, evita codificar IDs binários e conserva a ordem dos identificadores ASCII do cenário. Aceitar IDs predefinidos apenas por fluxos internos controlados. Para novos registros, exigir o formato canônico minúsculo. A coluna sozinha não valida o formato. Um insert SQL direto precisa fornecer ID. Os tamanhos de texto diferem do tamanho total do índice.
+**Mecanismo proposto para os IDs aprovados** — gerar UUIDv7 pelo Prisma com `@default(uuid(7))` em todos os modelos. Usar `VARCHAR(48)` em IDs e referências, com a mesma collation binária `utf8mb4_0900_bin` nas colunas de identificação. Admite os 39 caracteres já observados, evita codificar IDs binários e conserva a ordem dos identificadores ASCII do cenário. Preservar IDs predefinidos da demonstração apenas em fluxos internos controlados. Para novos registros, exigir o formato canônico minúsculo. A coluna sozinha não valida o formato. Um insert SQL direto precisa fornecer ID. Os tamanhos de texto diferem do tamanho total do índice.
 
 `User.id` é global. Para os seis filhos, a chave de acesso é `(userId,id)`. `id` isolado pode se repetir entre usuários. O servidor acrescenta o escopo autenticado até quando o cliente conhece um UUID válido. A chave composta dispensa seis índices únicos adicionais sobre esses pares, mas amplia índices secundários do InnoDB. Medir antes de migrar para IDs binários. Não criar um segundo ID público agora.
 
@@ -247,8 +249,8 @@ erDiagram
 - Uma conta pode pagar muitos cartões, sustentar muitas metas e ser usada em muitos compromissos. Cada cartão, meta ou compromisso referencia uma conta obrigatória.
 - Cada papel de conta, cartão ou categoria no lançamento admite zero ou uma referência. No sentido inverso, o pai aceita muitos movimentos. A combinação depende do tipo.
 - Uma categoria classifica muitos lançamentos e compromissos. O fluxo é parte da referência e obrigatório em cada classificação.
-- Um compromisso admite zero ou uma quitação. A proposta de `UNIQUE(user_id, settled_by_transaction_id)` limita cada lançamento a quitar no máximo um compromisso do usuário. O [MySQL permite vários NULL em UNIQUE](https://dev.mysql.com/doc/refman/8.4/en/create-index.html). Essa restrição inversa é nova e requer aprovação. Caso se deseje quitação em grupo, trocar o inverso por lista, a unicidade por índice e decidir como reconciliar os valores antes de oferecer a operação.
-- Há 16 FKs propostas. Seis diretas para o usuário e dez entre registros financeiros. As FKs que chegam a categorias incluem também o fluxo. Todas restringem exclusões e alterações de chaves referenciadas.
+- Um compromisso admite zero ou uma quitação e cada lançamento quita no máximo um compromisso. A regra é provisória. Antes de admitir quitação em grupo, revisar a cardinalidade e a conciliação dos valores. A [validação da unicidade opcional](../DATABASE.md#prisma-e-quitação-individual) permanece pendente no Prisma e no MySQL.
+- O modelo prevê 16 FKs. Seis diretas para o usuário e dez entre registros financeiros. As FKs que chegam a categorias incluem também o fluxo. Todas devem usar `RESTRICT` para exclusões e alterações de chaves referenciadas.
 
 ## 9. Schema Prisma integral proposto
 
@@ -509,9 +511,9 @@ ALTER TABLE goals
   );
 ```
 
-Um [CHECK do MySQL](https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html) aceita o resultado desconhecido causado por `NULL`. Por isso as alternativas declaram presença e ausência explicitamente. Também é necessário considerar a [semântica de referências compostas com NULL](https://dev.mysql.com/doc/refman/8.4/en/constraint-foreign-key.html). Só a FK opcional da categoria deixaria passar pares incompletos. O `CHECK` fecha essa possibilidade.
+Um [CHECK do MySQL](https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html) aceita o resultado desconhecido causado por `NULL`. Por isso as alternativas declaram presença e ausência explicitamente. Também é necessário considerar a [semântica de referências compostas com NULL](https://dev.mysql.com/doc/refman/8.4/en/constraint-foreign-key.html). Só a FK opcional da categoria deixaria passar pares incompletos. A expressão proposta deve rejeitar esses pares.
 
-**Ponto de prova obrigatório** — a documentação do MySQL restringe ações referenciais em colunas de `CHECK`. O [código do MySQL 8.4](https://github.com/mysql/mysql-server/blob/8.4/sql/sql_table.cc) verifica ações que podem reescrever o filho, como `SET NULL` e `ON UPDATE CASCADE`. O desenho usa `RESTRICT` nos dois sentidos. Testar a combinação e o `REGEXP_LIKE` no build exato 8.4.13.1, inclusive ao criar FKs após as tabelas. Se houver rejeição, interromper a promoção. Avaliar SQL equivalente ou validação via triggers revisadas, sem reduzir a proteção silenciosamente nem conceder `TRIGGER` por antecipação.
+**Ponto de prova obrigatório** — conferir a [compatibilidade entre checks e FKs](../DATABASE.md#check-e-chaves-estrangeiras-no-mysql-84) na imagem fixada, inclusive após a reprodução da migration. Se houver rejeição, interromper a implantação e revisar a solução sem reduzir a proteção nem conceder privilégios por antecipação.
 
 ## 11. Estratégia monetária
 
@@ -537,7 +539,7 @@ Não arredondar valores financeiros. Preservar maior resto na distribuição de 
 - `DATETIME(3)` para instantes técnicos. Garantir UTC no servidor e em cada conexão relevante, inclusive CLI e testes. Verificar o valor efetivo da sessão, sem mudar configurações globais. `DATETIME` não registra o fuso. O [Prisma](https://www.prisma.io/docs/orm/v7/reference/prisma-schema-reference#updatedat) controla `@updatedAt`, enquanto `now()` usa o banco. Escritas SQL diretas precisam atualizar o instante explicitamente. Milissegundos não garantem unicidade nem ordem total.
 - Conferir modo estrito, rejeição de dias e meses zero e ausência de `ALLOW_INVALID_DATES`. Não depender de defaults nem usar `INSERT IGNORE`. Ver [modos SQL](https://dev.mysql.com/doc/refman/8.4/en/sql-mode.html) e [tipos temporais do MySQL](https://dev.mysql.com/doc/refman/8.4/en/datetime.html).
 
-**ATENÇÃO — faixa de datas.** `src/lib/dates.ts` aceita anos 0001–9999. O suporte documentado de `DATE` começa em 1000. Proponho admitir 1000–9999 na persistência diária e rejeitar explicitamente anos anteriores na fronteira, sem modificar o calendário puro. Se o produto exigir toda a faixa original, escolher `CHAR(10)` canônico com validação gregoriana adicional antes de implementar. Não converter datas antigas em datas falsas. Validar separadamente se o período navegável permite as janelas do motor, inclusive dia anterior, meses anteriores, ciclo seguinte e horizonte de 30 dias.
+**Faixa aprovada na 04-B.1** — `src/lib/dates.ts` aceita anos 0001–9999. Para a persistência diária, exigir datas civis válidas de 1000 a 9999. Antes de oferecer um período, verificar separadamente se o motor pode calcular a véspera do histórico, os meses anteriores, o próximo ciclo e vencimento e o horizonte de 30 dias. Não normalizar datas inválidas nem aplicar o limite de `DATE` a meses em `CHAR(7)`.
 
 **VALIDADO em JavaScript** — oito datas de 1000 a 9999, incluindo 2000-02-29, 2018-11-04 e virada do ano, em UTC, São Paulo, Kiritimati e Los Angeles. As 32 conversões UTC em memória preservaram o dia. **PENDENTE** — repetir via Prisma, adapter e MySQL. O adapter instalado usa componentes UTC para emitir datas e solicita `dateStrings` nas leituras. A inspeção do código não substitui esse teste.
 
@@ -566,7 +568,7 @@ Nesta matriz, “sim” significa obrigatório e “—” exige `NULL`. Os camp
 | Camada                    | O que garante                                                                                                                          | Limite                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Tipos, enums e `NOT NULL` | Identificação, campos essenciais e representações                                                                                      | A entrada ainda exige validação estrita antes de coerções                               |
-| PK e `UNIQUE`             | Identidade no escopo, categoria e fluxo referenciáveis, uma quitação inversa se aprovada                                               | Não detectam dois pedidos iguais com IDs diferentes                                     |
+| PK e `UNIQUE`             | Identidade no escopo, categoria e fluxo referenciáveis, no máximo um compromisso por lançamento                                        | Não detectam dois pedidos iguais com IDs diferentes                                     |
 | FK                        | Existência e mesmo proprietário em todo vínculo, fluxo compatível da categoria                                                         | Não autentica nem verifica fórmulas ou somas                                            |
 | `CHECK`                   | Intervalos, ciclo, mês de meta, forma válida de cada movimento e pontas distintas                                                      | Sem consultas a outras linhas e sem regra dinâmica de “hoje”                            |
 | Transação InnoDB          | Confirmar ou desfazer em conjunto lançamento e quitação. Leitura consistente de várias tabelas                                         | Exige desenho explícito da concorrência e tratamento do conflito                        |
@@ -579,7 +581,7 @@ Nesta matriz, “sim” significa obrigatório e “—” exige `NULL`. Os camp
 3. Pagamento de fatura reduz o saldo da conta e a dívida, sem gerar despesa. A conta habitual do cartão não obriga toda quitação a sair dela. Não criar unicidade por cartão e vencimento. Pagamentos parciais distintos são possíveis.
 4. A compra do dia do fechamento fica na fatura seguinte. Cada ciclo vai do fechamento anterior até a véspera do atual. Limitar dia ao fim do mês. Se o dia configurado de vencimento for maior que o de fechamento, vence no mesmo mês, senão no próximo. Dias iguais são válidos. Conferir no serviço o vínculo entre cartão e vencimento de uma fatura possível. Impedir alterações retroativas de ciclo que reclassifiquem compras sem política aprovada na 07.
 5. O [motor de faturas](https://github.com/JsURN/Aurum-Finances/blob/06e5aba/src/features/dashboard/lib/invoices.ts) limita o restante a zero. O [razão](https://github.com/JsURN/Aurum-Finances/blob/06e5aba/src/features/dashboard/lib/ledger.ts) subtrai pagamentos integralmente e a [posição](https://github.com/JsURN/Aurum-Finances/blob/06e5aba/src/features/dashboard/selectors/position.ts) limita a utilização mínima a zero. Uma compra de 20.000 e pagamento de 25.000 podem produzir restante 0, dívida líquida −5.000 e utilização 0. Registrar a divergência como comportamento provisório, sem modelar crédito, bloquear excedentes por SQL ou modificar a regra antes da 07.
-6. O compromisso é previsão até existir a transação referenciada com data menor ou igual ao corte. Atraso é permitido. A FK proposta valida existência e proprietário. Ela não confere se o lançamento é receita ou despesa compatível. Antes da escrita real, validar a natureza e a correspondência de conta e categoria, e decidir como tratar diferenças de valor. Igualdade exata de data e valor é propriedade do cenário. Se a política futura exigir igualdade rígida de conta e categoria, reavaliar uma chave de destino ampliada. Evitar fixar essa política por inferência.
+6. O compromisso é previsão até existir a transação referenciada com data menor ou igual ao corte. Antecipação e atraso são permitidos. A FK proposta valida existência e proprietário. Ela não confere se o lançamento é receita ou despesa compatível. Antes da escrita real, validar a natureza e a correspondência de conta e categoria, e decidir como tratar diferenças de valor. A coincidência de datas e valores na demonstração não impõe igualdade na persistência. Se a política futura exigir igualdade rígida de conta e categoria, reavaliar uma chave de destino ampliada. Evitar fixar essa política por inferência.
 7. Quitação concorrente requer uma transação curta. Criar o movimento e vincular o compromisso do proprietário somente se o vínculo ainda estiver nulo. Se nenhuma linha for atualizada, desfazer toda a tentativa, inclusive o movimento. Testar dois escritores. A unicidade inversa, isolada, não resolve uma disputa de dois lançamentos para o mesmo compromisso.
 8. Meta deriva do saldo da conta no corte. Saldo negativo, progresso acima de 100%, limite zero e disponibilidade negativa não se tornam erros por causa das características da demo. Não persistir progresso, saldo corrente, rótulo de atraso ou situação de fatura.
 
@@ -610,7 +612,7 @@ Nesta matriz, “sim” significa obrigatório e “—” exige `NULL`. Os camp
 | `transactions`   | `(userId,categoryId,categoryFlow)`                                      | FK completa e seleção por categoria                                                                      |
 | `commitments`    | `(userId,dueDate)`                                                      | Vencidos e vencimentos até o horizonte, inclusive previsões do período                                   |
 | `commitments`    | `(userId,accountId)` e `(userId,categoryId,flow)`                       | FKs e filtros de conta e categoria                                                                       |
-| `commitments`    | UNIQUE `(userId,settledByTransactionId)`                                | Vínculo da quitação e unicidade inversa proposta. Dispensa índice não único igual                        |
+| `commitments`    | UNIQUE `(userId,settledByTransactionId)`                                | Vínculo da quitação e unicidade inversa provisória. Dispensa índice não único igual                      |
 | `goals`          | `(userId,accountId)`                                                    | FK e metas afetadas pelo saldo da conta                                                                  |
 
 Total pretendido de sete PKs, duas chaves únicas secundárias e onze índices secundários não únicos. Verificar no catálogo se o MySQL ou o gerador criou índices implícitos equivalentes. Não adicionar um índice isolado de proprietário quando ele já é prefixo. Não indexar status calculado nem antecipar índice por tipo, mês, nome ou timestamp. Se a 04-C demonstrar custo, avaliar substituir o índice de cartão por `(userId,cardId,date)`, ou um índice apropriado à ordenação mista dos recentes. Medir com `EXPLAIN` em dados representativos antes de decidir.
@@ -673,7 +675,7 @@ Todos os casos com escrita ou DDL abaixo são exclusivos da infraestrutura de te
 | B12 | Testar UTC e precisão de milissegundos, criação, atualização pelo Prisma e escrita SQL controlada. Admitir empates no mesmo milissegundo                                                                                                              |
 | B13 | Verificar 1 e 31, rejeitar 0 e 32, dias iguais válidos, compra na véspera e no fechamento, fevereiro, pagamento parcial, atrasado e excedente provisório                                                                                              |
 | B14 | Transferência com pontas distintas, mesmo proprietário e efeito consolidado zero. Rejeitar mesma conta e destino estrangeiro. Confirmar que pagamento de fatura não entra em despesas                                                                 |
-| B15 | Vários compromissos nulos válidos. Liquidação no prazo ou atrasada, consulta antes e depois do corte, vínculo inexistente, tentativa de reaproveitar o mesmo lançamento e incompatibilidade semântica no domínio                                      |
+| B15 | Várias previsões sem vínculo. Quitação antecipada, pontual ou atrasada, consulta antes e depois do corte, vínculo inexistente, tentativa de reaproveitar o mesmo lançamento e incompatibilidade semântica no domínio                                  |
 | B16 | Duas tentativas simultâneas de quitar a mesma previsão com IDs distintos. Exigir um vínculo e só um novo lançamento confirmado. Falha induzida entre criação e vínculo desfaz ambos                                                                   |
 | B17 | Zero de meta e limite, meta superada, saldo inicial negativo, instituição nula, rejeição de mês inválido, aceitação de prazo válido fora da cobertura e ausência de histórico distinta de zero                                                        |
 | B18 | Tentar excluir ou mudar a chave de cada pai referenciado. Esperar rejeição sem cascata. Verificar comportamento de folha sem dependentes e restrições do papel operacional                                                                            |
@@ -684,7 +686,7 @@ Todos os casos com escrita ou DDL abaixo são exclusivos da infraestrutura de te
 
 Os testes B01 a B21 são critérios da implementação futura. B22 é contrato de transição. As verificações históricas que interrompem serviços ou reinicializam ambientes exigem janela autorizada. Não executá-las automaticamente com o banco de desenvolvimento em uso.
 
-**Capacidade** — o guia documenta cerca de 209 MiB ocupados na instalação vazia. Restam aproximadamente 303 MiB dos 512 MiB, antes de autoria, shadow, migration e testes. Os três bancos lógicos de teste dividem o mesmo tmpfs. Medir o sistema de arquivos de `/var/lib/mysql` no contêiner de teste antes, durante e depois, além de dados e índices por tabela. Incluir temporários e crescimento de logs. Proponho como margem operacional inicial manter pelo menos 25% livres no pico, isto é, uso de até 384 MiB ou acréscimo de cerca de 175 MiB sobre a medição histórica. É um critério sugerido, não um limite do MySQL. Se excedido, rever simultaneidade e orçamento de memória antes de propor ajuste do tmpfs. **PENDENTE** — nenhuma medição pós-migration existe.
+**Capacidade** — o guia documenta cerca de 209 MiB ocupados na instalação vazia. Restam aproximadamente 303 MiB dos 512 MiB, antes de autoria, shadow, migration e testes. Os três bancos lógicos de teste dividem o mesmo tmpfs. Medir o sistema de arquivos de `/var/lib/mysql` no contêiner de teste antes, durante e depois, além de dados e índices por tabela. Incluir temporários e crescimento de logs. A margem aprovada na 04-B.1 exige manter pelo menos 25% livres no pico, isto é, uso de até 384 MiB ou acréscimo de cerca de 175 MiB sobre a medição histórica. É um critério operacional do projeto. Se excedido, rever simultaneidade e orçamento de memória antes de propor ajuste do tmpfs. **PENDENTE** — nenhuma medição pós-migration existe.
 
 ## 20. Compatibilidade Web e Mobile
 
@@ -716,11 +718,11 @@ Caminhos indicativos para a implementação posterior. Somente criar o que a apr
 | `docs/ROADMAP.md`, `docs/CHANGELOG.md`, `README.md`                                                             | Aprovação da 04-A.7, progresso real da 04-B, comandos e limites. Manter `Unreleased` até autorização da release                                       |
 | `docs/PRODUCT.md` e `AGENTS.md`                                                                                 | Atualizar apenas afirmações que ficarem desatualizadas e referência ao novo ADR se aprovado. Preservar o bloco gerenciado pelo Next.js                |
 
-Nenhuma alteração prevista em `CLAUDE.md`, interface, motor ou dashboard na 04-B. O cliente gerado permanece ignorado. Os documentos e caminhos desta seção são um plano, sem arquivos criados no projeto.
+Nenhuma alteração prevista em `CLAUDE.md`, interface, motor ou dashboard na 04-B. O cliente gerado permanece ignorado. Os caminhos de implementação seguem como propostas.
 
 ## 22. Minuta de ADR-020 — Modelagem financeira, integridade referencial e isolamento por proprietário
 
-**Status proposto** — em análise, sujeito à aprovação da 04-B.1. Numeração disponível no HEAD consultado.
+**Minuta histórica** — substituída pelo [ADR-020](../ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira) na 04-B.1. O texto abaixo registra as alternativas consideradas na análise original.
 
 **Contexto** — o dashboard determinístico precisa de uma fonte persistente sem perder precisão, sem expor dados entre pessoas e sem acoplar o produto a um provedor de autenticação ou dispositivo.
 
@@ -736,7 +738,7 @@ Nenhuma alteração prevista em `CLAUDE.md`, interface, motor ou dashboard na 04
 
 | Etapa  | Atividade                              | Evidência exigida para sair                                                                                                                                                          |
 | ------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 04-B.1 | Contratos e decisões                   | Aprovação das decisões da seção 27, matriz de mapeamento, cardinalidades e ADR-020. Definir política para a faixa temporal e quitação                                                |
+| 04-B.1 | Contratos e decisões                   | ADR-020, matriz de correspondência e cardinalidades revisados, com faixa temporal e quitação definidas                                                                               |
 | 04-B.2 | Implementação do schema                | Sete modelos e três enums validados. Geração local, typecheck e testes dos seletores compostos no Client, sem exigir URL                                                             |
 | 04-B.3 | Credenciais e segurança das migrations | Confirmar destino isolado, conexão CLI a frio, shadow distinta, negações de privilégios e rejeição de configurações perigosas antes do primeiro DDL de domínio                       |
 | 04-B.4 | Migration inicial e constraints        | SQL revisado. Aplicação em alvo vazio, replay, segundo deploy sem pendências e catálogo igual ao esperado, inclusive os 14 checks                                                    |
@@ -772,23 +774,23 @@ O [DDL atômico do InnoDB](https://dev.mysql.com/doc/refman/8.4/en/atomic-ddl.ht
 
 | Estado    | Risco ou limite                                                                                                               | Próxima evidência                                                      |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| VALIDADO  | Compatibilidade estrutural do texto com Prisma e correspondência do cenário atual                                             | Preservar o texto aprovado e verificar o Client gerado na 04-B.2       |
-| ATENÇÃO   | Escopo de datas menor que o domínio, custo dos índices e limite de 48 caracteres                                              | Decisão explícita na 04-B.1 e medidas com a carga                      |
+| VALIDADO  | Sintaxe do rascunho na CLI e correspondência do cenário em memória                                                            | Verificar o Client e a unicidade opcional na 04-B.2                    |
+| ATENÇÃO   | Escopo de datas menor que o domínio, custo dos índices e limite de 48 caracteres                                              | Testar janelas e medir índices com carga                               |
 | ATENÇÃO   | Restrições de quitação inversa e de categoria, aderência das relações com `userId` compartilhado                              | Exercitar criações, atualizações e relações opcionais por Prisma e SQL |
 | ATENÇÃO   | Pagamento excedente produz leituras distintas de dívida e saldo de fatura                                                     | Teste de caracterização, sem resolver antecipadamente a 07             |
 | PENDENTE  | Autenticação a frio da CLI, privilégios mínimos, comportamento de checks e FKs, UTC no percurso real, consumo máximo de tmpfs | 04-B.3 a 04-B.5                                                        |
 | PENDENTE  | Prova de equivalência da fonte MySQL com o DTO, além da análise atual em memória                                              | 04-C                                                                   |
 | PENDENTE  | Autorização real por identidade, idempotência e clientes nativos                                                              | 05, 06 e trilha M                                                      |
-| BLOQUEADO | Nenhum impedimento à entrega do plano. Implementação sem autorização permanece fora do escopo                                 | Aguardar aprovação                                                     |
+| CONCLUÍDA | Aceite documental da 04-B.1                                                                                                   | Implementação do schema na 04-B.2                                      |
 
-## 27. Decisões que precisam de aprovação
+## 27. Decisões da 04-B.1
 
 1. **Chaves e IDs** — UUIDv7 no servidor, `VARCHAR(48)` com collation binária nas referências e PK financeira `(userId,id)`. Preservar IDs explícitos do cenário apenas nas fixtures internas.
-2. **Identidade e período** — `User` mínimo com `historyStart` obrigatório, sem dados pessoais de login. Referência, cobertura e ordem da demonstração sob responsabilidade da fonte.
-3. **Dias civis** — adotar `DATE` com fronteira explícita a partir de 1000 ou exigir suporte integral aos anos 0001–9999 e rever o tipo físico. Preservar `CHAR(7)` para prazo de meta.
-4. **Forma das operações** — uma tabela de lançamentos, categoria com fluxo validado por FK, checks complementares, centavos limitados ao intervalo seguro e `RESTRICT` nas relações.
-5. **Quitação** — aprovar a hipótese provisória de um lançamento por compromisso e no máximo um compromisso por lançamento, ou permitir vínculo inverso múltiplo antes de criar a unicidade. Não impor data de pagamento igual ao vencimento.
-6. **Operação** — autorizar separadamente a estratégia de credenciais, bases lógicas de autoria e shadow no serviço de testes e margem de 25% de tmpfs no pico. Qualquer implantação persistente depende de autorização específica.
-7. **Próximo passo** — aprovar a 04-B.1 para formalizar os contratos e o ADR-020. O aceite deste planejamento por si só não executa schema, migration, seed ou integração.
+2. **Identidade e período** — `User` identifica o proprietário sem dados de login. A matriz propõe `User.historyStart` para o início explícito do histórico. Referência, cobertura e ordem da demonstração ficam a cargo da fonte.
+3. **Dias civis** — `DATE` de `1000-01-01` a `9999-12-31`, com validação adicional das janelas de cálculo. `CHAR(7)` em `AAAA-MM` para o prazo de meta.
+4. **Forma das operações** — uma tabela com cinco formas de lançamento, categoria com fluxo validado por FK, checks complementares, centavos em `BIGINT` assinado limitados ao intervalo seguro e `RESTRICT` nas relações.
+5. **Quitação** — vínculo individual opcional nos dois sentidos, provisório. A data do lançamento determina a quitação no corte e pode diferir do vencimento.
+6. **Operação** — separação de credenciais e bancos lógicos de autoria, shadow e integração no serviço de testes. Privilégios mínimos e 25% do tmpfs livres no pico. Aprovação exclusivamente arquitetural. Qualquer implantação persistente depende de autorização específica.
+7. **Próximo passo** — a documentação foi aceita. A implementação do schema fica para a 04-B.2. Os [ensaios pendentes](../DATABASE.md#validações-pendentes-da-04-b) exigem as etapas correspondentes.
 
 **Encerramento da análise em `06e5aba`** — o arquivo versionado de schema permanecia sem modelos. Nenhuma migration ou instrução DDL foi executada. Durante a análise, não houve geração de cliente, mudança de credenciais, instalação, seed, alteração da aplicação ou publicação. Na conferência final daquela etapa, `git status --short --branch` indicou a branch autorizada, sem alterações. `git diff HEAD --exit-code` e `git diff --cached --exit-code` não encontraram diferenças. Reconfirmar antes de qualquer futura implementação.

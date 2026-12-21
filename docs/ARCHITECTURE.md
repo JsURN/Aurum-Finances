@@ -463,6 +463,63 @@ O backend único reduz o risco de divergência nos saldos e concentra a disponib
 
 A 04-B define integridade e a 04-C prova equivalência. A 05 decide identidade e autorização. M01 decide API e organização do código. M02 pode começar junto à 06 após a primeira leitura protegida de M01. M04 valida sincronização e M06 depende das escritas da 06. A [trilha completa](ROADMAP.md#expansão-mobile) condiciona a publicação à segurança e à operação do backend. Ficam adiados o protocolo incremental, o modo offline completo, as integrações avançadas e iOS.
 
+### ADR-020 — Contratos e decisões de modelagem financeira
+
+**Status** — decisões de domínio e diretrizes operacionais aceitas na 04-B.1. A quitação individual é provisória. O schema, a migration e a operação no MySQL ainda dependem de implementação e testes em etapas próprias.
+
+**Contexto** — o Aurum Web e o futuro aplicativo Android devem obter os mesmos resultados para a mesma pessoa, período e data de referência. A [matriz de impactos do ADR-019](#impactos-na-04-b) orienta a passagem do [contrato financeiro](../src/features/dashboard/types/finance.ts) para uma base comum, preservando o motor dos ADRs 002 e 011 a 013.
+
+#### Fronteiras e identidade
+
+- **Autenticação e autorização** — `User` identifica o proprietário no domínio, sem credenciais, sessões, e-mail ou dependência de provedor. A Fase 05 definirá o vínculo com a identidade de acesso. Para dados privados, o servidor deve derivar o `userId` da identidade verificada e autorizar cada leitura, agregação e escrita, inclusive dos registros relacionados. Uma FK não impede uma consulta sem filtro nem uma gravação inteira em nome de outra pessoa. Até validar esses controles, usar apenas dados fictícios em fluxos internos e manter operações privadas indisponíveis ao público.
+- **Domínio** — os dois clientes compartilharão os serviços e cálculos do backend. No dashboard, `getDashboardData` obtém os dados no servidor. O motor e os seletores puros transformam `FinanceDataset` em `DashboardData`. Faturas, saldos correntes, dívida, patrimônio líquido, previsões pendentes, progresso e indicadores continuam derivados no corte. O saldo inicial e o início do histórico são entradas explícitas. A fonte informa referência e cobertura.
+- **Persistência** — somente o backend acessa o MySQL via Prisma. O adaptador reconstrói os tipos do domínio conforme a [matriz de correspondência](planning/04-B-DATABASE-MODELING.md#4-matriz-de-correspondência). A API futura terá contrato próprio, sem expor registros do ORM. Na 04-C, comparar os 13 períodos da demonstração com a mesma referência, preservando IDs, ordem, valores, nulos e estados.
+
+#### Chaves e cardinalidades
+
+Gerar UUIDv7 canônico em minúsculas no servidor para novos registros. Usar `VARCHAR(48)` com a mesma collation binária em IDs e referências. Isso comporta os IDs da demonstração, de até 39 caracteres, ao custo de índices mais largos. Preservar esses IDs explícitos exclusivamente em cargas e testes internos controlados. Não aceitar do cliente o ID de criação nem usar o UUID como prova de acesso ou data financeira.
+
+`User.id` é a chave primária global. Cada uma das seis entidades financeiras abaixo tem PK `(userId, id)` e uma FK obrigatória para `User.id`. Um usuário pode ter zero ou muitos registros de cada entidade. O mesmo ID financeiro pode existir sob outro proprietário. Em todo vínculo financeiro, o `userId` do filho integra a FK para o mesmo proprietário no destino.
+
+| Entidade           | Vínculos financeiros e cardinalidades                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `FinancialAccount` | Uma conta pode atender a zero ou muitos cartões, metas, compromissos e lançamentos em cada papel de conta.                                                               |
+| `CreditCard`       | Uma conta habitual de pagamento obrigatória. O cartão admite zero ou muitas compras e pagamentos. A conta efetiva de pagamento pode ser outra do mesmo usuário.          |
+| `Category`         | Classifica zero ou muitos lançamentos e compromissos. A chave única `(userId, id, flow)` permite validar proprietário, categoria e fluxo em conjunto.                    |
+| `Transaction`      | Até uma conta por papel (direta, origem, destino), um cartão e uma categoria por lançamento, conforme a forma. A classificação usa `(userId, categoryId, categoryFlow)`. |
+| `Commitment`       | Uma conta e uma categoria obrigatórias, esta por `(userId, categoryId, flow)`. Zero ou um lançamento de quitação do mesmo usuário.                                       |
+| `Goal`             | Uma conta obrigatória. O saldo dela no corte determina o progresso.                                                                                                      |
+
+As seis referências ao proprietário e as dez entre entidades financeiras usam `ON DELETE RESTRICT` e `ON UPDATE RESTRICT`. Preservar os pais referenciados, sem cascatas ou anulação automática de vínculos. Cabe ao serviço impedir a troca de proprietário ou de ID e controlar exclusões de registros sem dependentes.
+
+#### Dinheiro e calendário
+
+- Persistir centavos inteiros em `BIGINT` assinado. Para `M = 9 007 199 254 740 991`, aceitar saldo inicial de −M a M, limite e alvo de zero a M e valores de lançamento e compromisso de 1 a M. Validar antes de qualquer coerção. Usar [money.ts](../src/lib/money.ts) e `toSafeCents` na volta a `number`. Mesmo linhas válidas podem produzir uma soma fora da faixa. Rejeitar overflow, preservar zero e ausência de dados.
+- Usar `DATE` de `1000-01-01` a `9999-12-31` para início do histórico, data efetiva e vencimentos de compromissos e faturas pagas. Manter `AAAA-MM-DD` sem hora ou fuso no domínio. Separar instantes técnicos em UTC. O prazo da meta é `CHAR(7)` em `AAAA-MM`, validado por `assertYearMonth`, inclusive fora da cobertura, sem inventar um dia.
+- Validar também as datas que [dates.ts](../src/lib/dates.ts) precisará calcular nos anos 0001–9999. Conferir a véspera do histórico, mês anterior, fluxo de seis meses, ciclos de fechamento e vencimento e os 30 dias após o corte. A véspera de `1000-01-01` cabe no motor como data derivada. Já um corte em `9999-12-31` inviabiliza o horizonte de vencimentos. Recusar janelas impossíveis antes do cálculo, sem truncar datas.
+
+#### Movimentos e quitação
+
+Uma única tabela `Transaction` representa cada movimento em uma linha. Os quatro valores de `kind` produzem [cinco formas mutuamente exclusivas](planning/04-B-DATABASE-MODELING.md#14-invariantes-financeiros). Exigir todos os vínculos indicados e `NULL` nos demais campos específicos. Transferências próprias e pagamentos de fatura ficam fora das receitas e despesas.
+
+| Forma                 | Vínculos e efeito financeiro                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Receita               | Conta direta e categoria `income`. Credita a conta.                                                                                  |
+| Despesa em conta      | Conta direta e categoria `expense`. Debita a conta.                                                                                  |
+| Compra no cartão      | Cartão e categoria `expense`. Reconhece a despesa na compra e aumenta a dívida.                                                      |
+| Transferência própria | Origem e destino distintos. Os dois efeitos são indivisíveis e preservam saldo consolidado, resultado e patrimônio.                  |
+| Pagamento de fatura   | Conta de origem, cartão e `invoiceDueDate`. Reduz saldo e dívida como transferência. Admite pagamentos parciais para a mesma fatura. |
+
+**Quitação individual provisória** — cada lançamento quita no máximo um compromisso. Exigir unicidade de `(userId, settledByTransactionId)` para vínculos preenchidos, permitindo várias previsões sem vínculo. O compromisso fica pendente até que o lançamento ligado a ele tenha data menor ou igual ao corte. Pode haver antecipação ou atraso. Só o lançamento entra no realizado.
+
+Na mesma transação, criar o lançamento e vinculá-lo ao compromisso do proprietário somente se `settledByTransactionId` ainda for nulo. Se o vínculo falhar ou nenhuma linha for atualizada, desfazer também a criação do lançamento. A unicidade inversa sozinha não impede que dois lançamentos diferentes disputem a mesma previsão. Antes das escritas reais, revisar a compatibilidade de fluxo, conta, categoria e divergências de valor. Reavaliar a cardinalidade antes de admitir rateio ou quitação em grupo. Pagamentos excedentes de fatura continuam sujeitos à revisão do ADR-013 na Fase 07.
+
+#### Consequências e validação
+
+Manter o isolamento do ADR-018. Separar credenciais operacionais, de migration e de testes com privilégios mínimos. Reservar autoria, shadow e integração a bancos lógicos distintos no serviço descartável, com ao menos 25% do tmpfs livre no pico. Proibir credenciais administrativas na aplicação e testes de escrita no volume de desenvolvimento. Qualquer implantação persistente exige autorização específica.
+
+As [provas pendentes](DATABASE.md#validações-pendentes-da-04-b) incluem o vínculo opcional único no Prisma, a coexistência de `CHECK` e FKs restritivas no MySQL, isolamento, concorrência e capacidade. Se o mecanismo proposto falhar, interromper a implantação e revisar a solução preservando as garantias do contrato.
+
 ## Segurança (diretrizes)
 
 Estas diretrizes permanentes se aplicam a ambos os clientes. Até validar autenticação, isolamento e controles de segurança, usar exclusivamente dados fictícios e manter operações privadas indisponíveis publicamente.

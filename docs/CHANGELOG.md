@@ -6,6 +6,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+### Etapa 04-B.1 — Contratos e decisões de modelagem financeira
+
+**Adicionado**
+
+- [ADR-020](ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira) com sete entidades, chaves por proprietário, cinco formas de movimentação, limites de centavos e datas e quitação individual provisória.
+- [Critérios de validação no Prisma e no MySQL](DATABASE.md#validações-pendentes-da-04-b) para unicidade, checks, FKs restritivas, concorrência, isolamento e capacidade.
+
+**Alterado**
+
+- [Planejamento da 04-B](planning/04-B-DATABASE-MODELING.md) e [roadmap](ROADMAP.md#fase-4--banco-de-dados) passam a distinguir contratos aprovados de implementação pendente. A 04-A.7 consta como concluída. A entrega é exclusivamente documental.
+
 ### Etapa 04-A.7 — Evolução estratégica e preparação multiplataforma
 
 **Adicionado**

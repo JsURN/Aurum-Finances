@@ -2,7 +2,7 @@
 
 Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 
-**Situação atual** — Fase 4 em andamento no ciclo da v0.4.0. A versão estável continua em **v0.3.0**. A etapa 04-A está concluída e publicada na branch `feature/database`. A 04-B e a trilha mobile aguardam autorização.
+**Situação atual** — Fase 4 em andamento no ciclo da v0.4.0. A versão estável continua em **v0.3.0**. A 04-B.1 foi concluída. A trilha mobile aguarda autorização.
 
 ## Trilha principal
 
@@ -26,12 +26,15 @@ Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 ## Fase 4 — Banco de dados
 
 - ✅ **04-A** — [Infraestrutura local](DATABASE.md) com MySQL, Prisma, ambientes isolados e testes de conexão. O dashboard continua demonstrativo.
-- 🚧 **04-A.7** — Visão multiplataforma e [ADR-019](ARCHITECTURE.md#adr-019--evolução-do-aurum-para-uma-plataforma-multiplataforma) em revisão para aprovação. Etapa exclusivamente documental.
-- ⏳ **04-B** — Modelagem, integridade por proprietário, centavos, datas de calendário e migrations.
+- ✅ **04-A.7** — Visão multiplataforma e [ADR-019](ARCHITECTURE.md#adr-019--evolução-do-aurum-para-uma-plataforma-multiplataforma) aprovados. Etapa exclusivamente documental.
+- 🚧 **04-B** — Modelagem e integridade financeira.
+  - ✅ **04-B.1** — Decisões aprovadas e formalizadas no [ADR-020](ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira). [Matriz de correspondência](planning/04-B-DATABASE-MODELING.md#4-matriz-de-correspondência), cardinalidades e regras financeiras registradas.
+  - ⏳ **04-B.2** — Implementar e validar o schema das sete entidades e três enums, gerar o Client e conferir a tipagem sem conexão. Etapa ainda não iniciada.
+  - ⏳ **04-B.3 a 04-B.6** — Isolar credenciais e destinos, revisar e reproduzir a migration, [comprovar a integridade no MySQL](DATABASE.md#validações-pendentes-da-04-b) e executar a regressão. Qualquer implantação persistente exige autorização específica.
 - ⏳ **04-C** — Seed fictício, consultas e testes de equivalência com o motor financeiro.
 - ⏳ **04-D** — Regressão, segurança, documentação e preparação da release.
 
-Na 04-B, revisar a [matriz de impactos](ARCHITECTURE.md#impactos-na-04-b) antes de aprovar o modelo. Na 04-C, comparar os resultados das duas fontes com os mesmos períodos e a mesma data de referência. A autenticação permanece na Fase 05. Até validar autenticação, isolamento e segurança, usar apenas dados fictícios e manter operações privadas indisponíveis publicamente.
+Na 04-C, comparar os resultados das duas fontes com os mesmos períodos e a mesma data de referência. A autenticação permanece na Fase 05. Até validar autenticação, isolamento e segurança, usar apenas dados fictícios e manter operações privadas indisponíveis publicamente.
 
 ## Expansão mobile
 

@@ -92,3 +92,27 @@ Confira `npm run db:status`, contexto Docker, disponibilidade das portas, permis
 Se houver volume de desenvolvimento sem credenciais, pare o serviço e restaure o conjunto original de arquivos privados a partir de uma cópia protegida. Os scripts de inicialização do MySQL só criam contas em um diretório vazio. Gerar outras senhas no host não altera as contas de um volume inicializado. Se faltar a cópia, interrompa e planeje recuperação administrativa autorizada.
 
 Para suspender a infraestrutura, pare os serviços individualmente, preservando o volume e os arquivos locais. O dashboard demonstrativo permanece disponível. Qualquer rotação, remoção de volume ou recuperação destrutiva exige planejamento e aprovação separados.
+
+## Validações pendentes da 04-B
+
+O [ADR-020](ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira) define o contrato. A 04-B.1 é documental. Os comandos e as permissões da 04-A permanecem como estão. Os critérios abaixo complementam a [matriz de testes futuros](planning/04-B-DATABASE-MODELING.md#19-matriz-de-testes-e-capacidade).
+
+### Prisma e quitação individual
+
+Na 04-B.2, validar sem banco o schema e os tipos do Client 7.10.1. A [referência do Prisma 7](https://www.prisma.io/docs/orm/v7/reference/prisma-schema-reference#unique-1) exige campos obrigatórios em `@@unique`. A CLI aceitou no ensaio preliminar a combinação de `userId` obrigatório com `settledByTransactionId` opcional. Conferir a geração, a relação inversa e os seletores compostos. Localizar cada compromisso por `(userId, id)`. Um vínculo nulo não identifica uma linha única. Para apurar pendências históricas, considerar também os vínculos com lançamentos posteriores ao corte.
+
+No MySQL, [índices únicos admitem vários nulos](https://dev.mysql.com/doc/refman/8.4/en/create-index.html). Comprovar que várias previsões do mesmo usuário podem ficar sem vínculo e que uma transação vinculada não pode ser reutilizada. Testar também a disputa por um compromisso com dois lançamentos distintos e a reversão integral da tentativa perdedora.
+
+### CHECK e chaves estrangeiras no MySQL 8.4
+
+O [manual de CHECK](https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html) restringe ações referenciais em colunas usadas por essas expressões. Na proposta, `ck_tx_shape` lê colunas das FKs de conta, cartão e categoria, e `ck_category_flow` verifica o fluxo na chave de destino. O [código da linha 8.4](https://github.com/mysql/mysql-server/blob/8.4/sql/sql_table.cc) testa `SET NULL`, `SET DEFAULT` e `ON UPDATE CASCADE` nessa verificação. Isso sugere compatibilidade com `RESTRICT`, que [protege imediatamente a chave do pai referenciado no InnoDB](https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html). A imagem 8.4.13.1 fixada no Compose ainda precisa confirmar a combinação.
+
+- Na 04-B.4, revisar o SQL além do schema, pois o [Prisma não representa os checks no modelo](https://www.prisma.io/docs/orm/v7/reference/database-features). Ensaiar a inclusão de FKs após os checks e de checks sobre FKs existentes. Reproduzir a migration em banco vazio e na shadow. Comparar `SHOW CREATE TABLE` e `INFORMATION_SCHEMA` com o inventário proposto de 16 FKs e 14 checks ativos. Conferir ações de atualização e exclusão, índices e ordem das colunas, chaves únicas completas, tipos, charset, collation binária dos IDs, enums de fluxo e `REGEXP_LIKE` do prazo.
+- Na 04-B.5, testar inserções e alterações das cinco formas e suas combinações inválidas pelo Client e por SQL. Uma [FK composta parcialmente nula](https://dev.mysql.com/doc/refman/8.4/en/ansi-diff-foreign-keys.html) pode dispensar a correspondência com o pai e um `CHECK` aceita `UNKNOWN`. Exigir presença ou ausência explícita de cada campo. Rejeitar pares incompletos de categoria e fluxo, donos cruzados, pontas iguais e campos extras. Testar IDs repetidos entre donos e a proteção de cada pai referenciado. Conferir qual restrição efetivamente impediu a operação.
+- Verificar ida e volta de centavos e datas no adapter com limites, modo estrito, fusos distintos, datas impossíveis, dias zero e janelas do motor. Se houver rejeição do DDL ou uma combinação indevida passar, interromper e revisar o mecanismo. Não desativar verificações nem remover a garantia.
+
+### Isolamento e capacidade
+
+Na 04-B.3, comprovar a conexão a frio da CLI, a identidade de cada destino e os privilégios mínimos por papel, inclusive recusas de acesso cruzado. Preservar leitores operacionais e separar autores, operadores da shadow, implantadores e escritores de teste. Não usar administrador na aplicação ou na CLI. Os bancos lógicos de autoria, shadow e integração devem ficar separados em `mysql-test`. Só esse serviço descartável poderá receber escritas de ensaio. Proibir testes de escrita no volume de desenvolvimento e exigir aprovação específica para qualquer implantação persistente.
+
+Medir o pico conjunto em `/var/lib/mysql` durante autoria, reconstrução da shadow, implantação, repetição e concorrência. A margem mínima aprovada é de 25% livres no pico, ou 128 MiB de 512 MiB, com uso máximo de 384 MiB. Se faltar espaço, interromper e rever o orçamento. A medição histórica da instalação vazia não comprova essa margem sob carga.

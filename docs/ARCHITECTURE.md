@@ -465,7 +465,7 @@ A 04-B define integridade e a 04-C prova equivalência. A 05 decide identidade e
 
 ### ADR-020 — Contratos e decisões de modelagem financeira
 
-**Status** — decisões de domínio e diretrizes operacionais aceitas na 04-B.1. A quitação individual é provisória. O schema, a migration e a operação no MySQL ainda dependem de implementação e testes em etapas próprias.
+**Status** — decisões de domínio e diretrizes operacionais aceitas na 04-B.1. A quitação individual é provisória. A 04-B.2 implementou o [schema](../prisma/schema.prisma) e verificou os tipos do Client sem banco. A migration e a validação física continuam pendentes.
 
 **Contexto** — o Aurum Web e o futuro aplicativo Android devem obter os mesmos resultados para a mesma pessoa, período e data de referência. A [matriz de impactos do ADR-019](#impactos-na-04-b) orienta a passagem do [contrato financeiro](../src/features/dashboard/types/finance.ts) para uma base comum, preservando o motor dos ADRs 002 e 011 a 013.
 
@@ -518,7 +518,7 @@ Na mesma transação, criar o lançamento e vinculá-lo ao compromisso do propri
 
 Manter o isolamento do ADR-018. Separar credenciais operacionais, de migration e de testes com privilégios mínimos. Reservar autoria, shadow e integração a bancos lógicos distintos no serviço descartável, com ao menos 25% do tmpfs livre no pico. Proibir credenciais administrativas na aplicação e testes de escrita no volume de desenvolvimento. Qualquer implantação persistente exige autorização específica.
 
-As [provas pendentes](DATABASE.md#validações-pendentes-da-04-b) incluem o vínculo opcional único no Prisma, a coexistência de `CHECK` e FKs restritivas no MySQL, isolamento, concorrência e capacidade. Se o mecanismo proposto falhar, interromper a implantação e revisar a solução preservando as garantias do contrato.
+A [verificação do vínculo opcional](DATABASE.md#prisma-e-quitação-individual) cobre a tipagem. As [provas pendentes](DATABASE.md#validações-pendentes-da-04-b) incluem a unicidade efetiva, a coexistência de `CHECK` e FKs restritivas no MySQL, isolamento, concorrência e capacidade. Se o mecanismo proposto falhar, interromper a implantação e revisar a solução preservando as garantias do contrato.
 
 ## Segurança (diretrizes)
 

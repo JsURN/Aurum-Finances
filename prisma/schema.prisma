@@ -5,5 +5,182 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider     = "mysql"
+  relationMode = "foreignKeys"
+}
+
+enum AccountKind {
+  CHECKING @map("checking")
+  SAVINGS  @map("savings")
+  CASH     @map("cash")
+}
+
+enum Flow {
+  INCOME  @map("income")
+  EXPENSE @map("expense")
+}
+
+enum TransactionKind {
+  INCOME          @map("income")
+  EXPENSE         @map("expense")
+  TRANSFER        @map("transfer")
+  INVOICE_PAYMENT @map("invoice-payment")
+}
+
+// ADR-020. A migration deverá aplicar a collation binária dos IDs e os CHECKs.
+model User {
+  id           String   @id @default(uuid(7)) @db.VarChar(48)
+  historyStart DateTime @map("history_start") @db.Date
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  accounts     FinancialAccount[]
+  cards        CreditCard[]
+  categories   Category[]
+  transactions Transaction[]
+  commitments  Commitment[]
+  goals        Goal[]
+
+  @@map("users")
+}
+
+model FinancialAccount {
+  userId              String      @map("user_id") @db.VarChar(48)
+  id                  String      @default(uuid(7)) @db.VarChar(48)
+  name                String      @db.VarChar(120)
+  kind                AccountKind
+  institution         String?     @db.VarChar(120)
+  openingBalanceCents BigInt      @map("opening_balance_cents") @db.BigInt
+  createdAt           DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime    @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  user        User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cards       CreditCard[]
+  direct      Transaction[] @relation("Direct")
+  outgoing    Transaction[] @relation("Origin")
+  incoming    Transaction[] @relation("Destination")
+  commitments Commitment[]
+  goals       Goal[]
+
+  @@id([userId, id])
+  @@map("financial_accounts")
+}
+
+model CreditCard {
+  userId           String   @map("user_id") @db.VarChar(48)
+  id               String   @default(uuid(7)) @db.VarChar(48)
+  name             String   @db.VarChar(120)
+  limitCents       BigInt   @map("limit_cents") @db.BigInt
+  closingDay       Int      @map("closing_day") @db.UnsignedTinyInt
+  dueDay           Int      @map("due_day") @db.UnsignedTinyInt
+  paymentAccountId String   @map("payment_account_id") @db.VarChar(48)
+  createdAt        DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  paymentAccount FinancialAccount @relation(fields: [userId, paymentAccountId], references: [userId, id], onDelete: Restrict, onUpdate: Restrict)
+  transactions   Transaction[]
+
+  @@id([userId, id])
+  @@index([userId, paymentAccountId])
+  @@map("credit_cards")
+}
+
+model Category {
+  userId    String   @map("user_id") @db.VarChar(48)
+  id        String   @default(uuid(7)) @db.VarChar(48)
+  name      String   @db.VarChar(120)
+  flow      Flow
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  transactions Transaction[]
+  commitments  Commitment[]
+
+  @@id([userId, id])
+  @@unique([userId, id, flow])
+  @@map("categories")
+}
+
+// As cinco formas de movimento compartilham a tabela. O tipo e os vínculos
+// serão validados em conjunto na migration (ck_tx_shape).
+model Transaction {
+  userId         String          @map("user_id") @db.VarChar(48)
+  id             String          @default(uuid(7)) @db.VarChar(48)
+  kind           TransactionKind
+  date           DateTime        @map("occurred_on") @db.Date
+  description    String          @db.VarChar(255)
+  amountCents    BigInt          @map("amount_cents") @db.BigInt
+  categoryId     String?         @map("category_id") @db.VarChar(48)
+  categoryFlow   Flow?           @map("category_flow")
+  accountId      String?         @map("account_id") @db.VarChar(48)
+  fromAccountId  String?         @map("from_account_id") @db.VarChar(48)
+  toAccountId    String?         @map("to_account_id") @db.VarChar(48)
+  cardId         String?         @map("card_id") @db.VarChar(48)
+  invoiceDueDate DateTime?       @map("invoice_due_date") @db.Date
+  createdAt      DateTime        @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  category    Category?         @relation(fields: [userId, categoryId, categoryFlow], references: [userId, id, flow], onDelete: Restrict, onUpdate: Restrict)
+  account     FinancialAccount? @relation("Direct", fields: [userId, accountId], references: [userId, id], onDelete: Restrict, onUpdate: Restrict)
+  fromAccount FinancialAccount? @relation("Origin", fields: [userId, fromAccountId], references: [userId, id], onDelete: Restrict, onUpdate: Restrict)
+  toAccount   FinancialAccount? @relation("Destination", fields: [userId, toAccountId], references: [userId, id], onDelete: Restrict, onUpdate: Restrict)
+  card        CreditCard?       @relation(fields: [userId, cardId], references: [userId, id], onDelete: Restrict, onUpdate: Restrict)
+  settlement  Commitment?
+
+  @@id([userId, id])
+  @@index([userId, date])
+  @@index([userId, categoryId, categoryFlow])
+  @@index([userId, accountId])
+  @@index([userId, fromAccountId])
+  @@index([userId, toAccountId])
+  @@index([userId, cardId])
+  @@map("transactions")
+}
+
+model Commitment {
+  userId                 String   @map("user_id") @db.VarChar(48)
+  id                     String   @default(uuid(7)) @db.VarChar(48)
+  description            String   @db.VarChar(255)
+  dueDate                DateTime @map("due_date") @db.Date
+  amountCents            BigInt   @map("amount_cents") @db.BigInt
+  flow                   Flow
+  categoryId             String   @map("category_id") @db.VarChar(48)
+  accountId              String   @map("account_id") @db.VarChar(48)
+  settledByTransactionId String?  @map("settled_by_transaction_id") @db.VarChar(48)
+  createdAt              DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account   FinancialAccount @relation(fields: [userId, accountId], references: [userId, id], onDelete: Restrict, onUpdate: Restrict)
+  category  Category         @relation(fields: [userId, categoryId, flow], references: [userId, id, flow], onDelete: Restrict, onUpdate: Restrict)
+  settledBy Transaction?     @relation(fields: [userId, settledByTransactionId], references: [userId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([userId, id])
+  // Uma quitação por lançamento. Várias previsões podem ficar sem vínculo.
+  @@unique([userId, settledByTransactionId])
+  @@index([userId, accountId])
+  @@index([userId, categoryId, flow])
+  @@index([userId, dueDate])
+  @@map("commitments")
+}
+
+model Goal {
+  userId      String   @map("user_id") @db.VarChar(48)
+  id          String   @default(uuid(7)) @db.VarChar(48)
+  name        String   @db.VarChar(120)
+  targetCents BigInt   @map("target_cents") @db.BigInt
+  deadline    String   @db.Char(7)
+  accountId   String   @map("account_id") @db.VarChar(48)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account FinancialAccount @relation(fields: [userId, accountId], references: [userId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([userId, id])
+  @@index([userId, accountId])
+  @@map("goals")
 }

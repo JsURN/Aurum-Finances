@@ -2,7 +2,7 @@
 
 Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 
-**Situação atual** — Fase 4 em andamento no ciclo da v0.4.0. A versão estável continua em **v0.3.0**. A 04-B.1 foi concluída. A trilha mobile aguarda autorização.
+**Situação atual** — Fase 4 em andamento no ciclo da v0.4.0. A versão estável continua em **v0.3.0**. A 04-B.2 foi concluída com validação offline. A trilha mobile aguarda autorização.
 
 ## Trilha principal
 
@@ -29,7 +29,7 @@ Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 - ✅ **04-A.7** — Visão multiplataforma e [ADR-019](ARCHITECTURE.md#adr-019--evolução-do-aurum-para-uma-plataforma-multiplataforma) aprovados. Etapa exclusivamente documental.
 - 🚧 **04-B** — Modelagem e integridade financeira.
   - ✅ **04-B.1** — Decisões aprovadas e formalizadas no [ADR-020](ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira). [Matriz de correspondência](planning/04-B-DATABASE-MODELING.md#4-matriz-de-correspondência), cardinalidades e regras financeiras registradas.
-  - ⏳ **04-B.2** — Implementar e validar o schema das sete entidades e três enums, gerar o Client e conferir a tipagem sem conexão. Etapa ainda não iniciada.
+  - ✅ **04-B.2** — [Schema Prisma](../prisma/schema.prisma) com sete modelos e três enums implementado. [Geração e tipagem](DATABASE.md#prisma-e-quitação-individual) verificadas sem conexão.
   - ⏳ **04-B.3 a 04-B.6** — Isolar credenciais e destinos, revisar e reproduzir a migration, [comprovar a integridade no MySQL](DATABASE.md#validações-pendentes-da-04-b) e executar a regressão. Qualquer implantação persistente exige autorização específica.
 - ⏳ **04-C** — Seed fictício, consultas e testes de equivalência com o motor financeiro.
 - ⏳ **04-D** — Regressão, segurança, documentação e preparação da release.

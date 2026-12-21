@@ -1,4 +1,4 @@
-# MySQL local — Fase 04-A
+# MySQL local e schema financeiro
 
 O [ADR-018](ARCHITECTURE.md#adr-018--infraestrutura-mysql-local-e-isolamento-das-conexões) descreve as decisões e as exceções de versões. Use apenas dados fictícios. O dashboard continua usando o cenário demonstrativo. Não há conexão de produção, tabelas de domínio, migrations, seeds ou endpoints de diagnóstico.
 
@@ -73,7 +73,7 @@ Os 24 cenários agrupam verificações que podem compartilhar o mesmo teste. Os 
 | Cenário       | Tipo e evidência esperada                                                                                                                                                                                                                                                                                                                      |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | DB-01 e DB-02 | Operacional. `db:status` mostra cada serviço saudável após seu `up`. Conferir também endereços, redes, montagens e limites pelo Docker.                                                                                                                                                                                                        |
-| DB-03         | Operacional. `db:generate` e `db:validate` funcionam sem modelos, credenciais ou servidor.                                                                                                                                                                                                                                                     |
+| DB-03         | Operacional. `db:generate` e `db:validate` funcionam com o schema financeiro, sem credenciais ou servidor.                                                                                                                                                                                                                                     |
 | DB-04 e DB-05 | Operacional automatizado em desenvolvimento e integração em testes. O Prisma conecta em cada serviço.                                                                                                                                                                                                                                          |
 | DB-06 a DB-09 | Ambos os conjuntos verificam `SELECT 1`, `DATABASE()` de desenvolvimento e de testes e `CURRENT_USER()`.                                                                                                                                                                                                                                       |
 | DB-10 a DB-12 | Operacional automatizado com ambos ativos. UUIDs, chaves e senhas distintos. O driver do adapter recebe erro MySQL 1045 nas duas tentativas cruzadas.                                                                                                                                                                                          |
@@ -93,13 +93,39 @@ Se houver volume de desenvolvimento sem credenciais, pare o serviço e restaure 
 
 Para suspender a infraestrutura, pare os serviços individualmente, preservando o volume e os arquivos locais. O dashboard demonstrativo permanece disponível. Qualquer rotação, remoção de volume ou recuperação destrutiva exige planejamento e aprovação separados.
 
-## Validações pendentes da 04-B
+## Schema financeiro da 04-B.2
 
-O [ADR-020](ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira) define o contrato. A 04-B.1 é documental. Os comandos e as permissões da 04-A permanecem como estão. Os critérios abaixo complementam a [matriz de testes futuros](planning/04-B-DATABASE-MODELING.md#19-matriz-de-testes-e-capacidade).
+O [schema](../prisma/schema.prisma) implementa o [ADR-020](ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira). A CLI, o Client e o adapter permanecem em 7.10.1. O schema foi formatado, validado e usado para gerar o Client local. A validação e a geração também passaram em uma pasta isolada sem arquivos de credenciais, sem variáveis de conexão e sem MySQL ativo. Os leitores operacionais e o dashboard permanecem inalterados.
+
+### Inventário declarado
+
+| Estrutura                         | Declaração no schema                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Modelos e enums                   | `User`, `FinancialAccount`, `CreditCard`, `Category`, `Transaction`, `Commitment` e `Goal`. Enums `AccountKind`, `Flow` e `TransactionKind` com mapeamentos físicos.                                   |
+| 7 PKs                             | `User.id` e seis pares `(userId, id)`. IDs novos por `uuid(7)` no Prisma. IDs e referências em `VARCHAR(48)`.                                                                                          |
+| 16 FKs previstas                  | Seis vínculos diretos com o usuário e dez compostos entre entidades financeiras. Todos com `Restrict` para exclusão e atualização. Ver o [diagrama](planning/04-B-DATABASE-MODELING.md#7-diagrama-er). |
+| 2 unicidades secundárias          | `Category(userId, id, flow)` e `Commitment(userId, settledByTransactionId)`.                                                                                                                           |
+| 11 índices secundários não únicos | Um em cartão, seis em lançamento, três em compromisso e um em meta. Todos começam por `userId`. Ver [colunas e finalidade](planning/04-B-DATABASE-MODELING.md#16-índices-e-consultas).                 |
+
+Os [testes estruturais](../tests/unit/db/prisma-schema.test.ts) conferem as declarações e os IDs da demonstração. Os [testes de tipos](../tests/unit/db/prisma-client.types.ts) rodam por `tsc` em `npm run typecheck`, incluído em `npm run check`. Regenerar o Client após mudar o schema. O código gerado fica fora do Git.
+
+Na leitura, o Client retorna `bigint` para centavos, `Date` tanto para `DATE` como para `DATETIME(3)` e `string` para `CHAR(7)`. Os inputs também admitem números para centavos e strings para datas. A validação de inteiros seguros, datas civis e meses continua necessária na fronteira com o domínio. O tipo de `Transaction` permite combinações de campos que as [cinco formas válidas](planning/04-B-DATABASE-MODELING.md#14-invariantes-financeiros) excluem.
 
 ### Prisma e quitação individual
 
-Na 04-B.2, validar sem banco o schema e os tipos do Client 7.10.1. A [referência do Prisma 7](https://www.prisma.io/docs/orm/v7/reference/prisma-schema-reference#unique-1) exige campos obrigatórios em `@@unique`. A CLI aceitou no ensaio preliminar a combinação de `userId` obrigatório com `settledByTransactionId` opcional. Conferir a geração, a relação inversa e os seletores compostos. Localizar cada compromisso por `(userId, id)`. Um vínculo nulo não identifica uma linha única. Para apurar pendências históricas, considerar também os vínculos com lançamentos posteriores ao corte.
+A [referência do Prisma 7](https://www.prisma.io/docs/orm/v7/reference/prisma-schema-reference#unique-1) exige campos obrigatórios em `@@unique`. A versão instalada aceitou `@@unique([userId, settledByTransactionId])` com o segundo campo opcional e gerou os seguintes contratos, sem alterar a cardinalidade aprovada.
+
+| Operação             | Resultado da tipagem no Client 7.10.1                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Consulta única       | `userId_id` nos seis modelos financeiros. Em `Commitment`, `userId_settledByTransactionId` exige duas strings. O compilador rejeita um ID isolado e `null` dentro desse seletor. |
+| Leitura com relações | `settledBy` é `Transaction \| null` e `settlement` é `Commitment \| null`. Usuário, conta e categoria do compromisso são obrigatórios.                                           |
+| Criação              | Pode omitir a relação ou usar `connect`. O input escalar aceita ID de quitação ou `null`.                                                                                        |
+| Atualização          | Aceita `connect`, `disconnect` e atribuição escalar de ID ou `null`. É possível tipar `updateMany` com proprietário, ID do compromisso e vínculo ainda nulo.                     |
+| Busca sem vínculo    | `findMany` aceita `userId` e `settledByTransactionId: null`. Para pendências históricas, considerar também lançamentos posteriores ao corte.                                     |
+
+## Validações pendentes da 04-B
+
+Os tipos de escrita não garantem que o Prisma preserve o proprietário compartilhado em todas as relações. Exercitar as operações aninhadas, especialmente `disconnect`, e conferir que `userId` permanece obrigatório e inalterado. Seguir a [matriz de testes](planning/04-B-DATABASE-MODELING.md#19-matriz-de-testes-e-capacidade).
 
 No MySQL, [índices únicos admitem vários nulos](https://dev.mysql.com/doc/refman/8.4/en/create-index.html). Comprovar que várias previsões do mesmo usuário podem ficar sem vínculo e que uma transação vinculada não pode ser reutilizada. Testar também a disputa por um compromisso com dois lançamentos distintos e a reversão integral da tentativa perdedora.
 
@@ -107,7 +133,7 @@ No MySQL, [índices únicos admitem vários nulos](https://dev.mysql.com/doc/ref
 
 O [manual de CHECK](https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html) restringe ações referenciais em colunas usadas por essas expressões. Na proposta, `ck_tx_shape` lê colunas das FKs de conta, cartão e categoria, e `ck_category_flow` verifica o fluxo na chave de destino. O [código da linha 8.4](https://github.com/mysql/mysql-server/blob/8.4/sql/sql_table.cc) testa `SET NULL`, `SET DEFAULT` e `ON UPDATE CASCADE` nessa verificação. Isso sugere compatibilidade com `RESTRICT`, que [protege imediatamente a chave do pai referenciado no InnoDB](https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html). A imagem 8.4.13.1 fixada no Compose ainda precisa confirmar a combinação.
 
-- Na 04-B.4, revisar o SQL além do schema, pois o [Prisma não representa os checks no modelo](https://www.prisma.io/docs/orm/v7/reference/database-features). Ensaiar a inclusão de FKs após os checks e de checks sobre FKs existentes. Reproduzir a migration em banco vazio e na shadow. Comparar `SHOW CREATE TABLE` e `INFORMATION_SCHEMA` com o inventário proposto de 16 FKs e 14 checks ativos. Conferir ações de atualização e exclusão, índices e ordem das colunas, chaves únicas completas, tipos, charset, collation binária dos IDs, enums de fluxo e `REGEXP_LIKE` do prazo.
+- Na 04-B.4, aplicar a collation binária aos identificadores e referências e incorporar os [14 checks previstos](planning/04-B-DATABASE-MODELING.md#10-constraints-sql-complementares) ao SQL revisado, pois o [Prisma não representa os checks no modelo](https://www.prisma.io/docs/orm/v7/reference/database-features). Ensaiar a inclusão de FKs após os checks e de checks sobre FKs existentes. Reproduzir a migration em banco vazio e na shadow. Comparar `SHOW CREATE TABLE` e `INFORMATION_SCHEMA` com o inventário proposto de 16 FKs e 14 checks ativos. Conferir ações de atualização e exclusão, índices e ordem das colunas, chaves únicas completas, tipos, charset, collation binária dos IDs, enums de fluxo e `REGEXP_LIKE` do prazo.
 - Na 04-B.5, testar inserções e alterações das cinco formas e suas combinações inválidas pelo Client e por SQL. Uma [FK composta parcialmente nula](https://dev.mysql.com/doc/refman/8.4/en/ansi-diff-foreign-keys.html) pode dispensar a correspondência com o pai e um `CHECK` aceita `UNKNOWN`. Exigir presença ou ausência explícita de cada campo. Rejeitar pares incompletos de categoria e fluxo, donos cruzados, pontas iguais e campos extras. Testar IDs repetidos entre donos e a proteção de cada pai referenciado. Conferir qual restrição efetivamente impediu a operação.
 - Verificar ida e volta de centavos e datas no adapter com limites, modo estrito, fusos distintos, datas impossíveis, dias zero e janelas do motor. Se houver rejeição do DDL ou uma combinação indevida passar, interromper e revisar o mecanismo. Não desativar verificações nem remover a garantia.
 

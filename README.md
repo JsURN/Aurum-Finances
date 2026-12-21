@@ -2,7 +2,7 @@
 
 O Aurum Finances é uma plataforma de gestão financeira pessoal em português brasileiro. Hoje, o **Aurum Web** oferece um dashboard demonstrativo. O **Aurum Mobile** está no [planejamento](docs/PRODUCT.md#aurum-mobile), com prioridade para Android e publicação futura na Google Play Store. A meta é usar a mesma conta, os mesmos dados e as mesmas regras financeiras nos dois dispositivos.
 
-> 🚧 **Em desenvolvimento.** A versão estável é a **v0.3.0** (Fases 1 a 3). No ciclo da v0.4.0, a infraestrutura local (04-A) e a visão multiplataforma (04-A.7) estão concluídas. A modelagem começou com os [contratos financeiros da 04-B.1](docs/ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira). A implementação do schema, a autenticação, a API mobile e o aplicativo aguardam as próximas etapas do [roadmap](docs/ROADMAP.md).
+> 🚧 **Em desenvolvimento.** A versão estável é a **v0.3.0** (Fases 1 a 3). No ciclo da v0.4.0, a infraestrutura local (04-A) e a visão multiplataforma (04-A.7) estão concluídas. Os [contratos financeiros da 04-B.1](docs/ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira) já estão no [schema Prisma](prisma/schema.prisma) da 04-B.2. Ainda não há migration nem tabelas financeiras. Veja o [roadmap](docs/ROADMAP.md).
 
 ## O que já funciona (v0.3.0)
 

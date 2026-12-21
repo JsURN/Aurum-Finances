@@ -2,7 +2,7 @@
 
 **Modelagem financeira, integridade referencial e isolamento por proprietário**
 
-> **04-B.1 — contratos formalizados no [ADR-020](../ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira).** A aprovação cobre o modelo lógico e as diretrizes operacionais. O schema e o SQL das seções 9 e 10 continuam propostas sem implementação. A entrega documental da 04-B.1 foi aceita.
+> **04-B.1 — contratos formalizados no [ADR-020](../ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira).** A aprovação cobre o modelo lógico e as diretrizes operacionais. A 04-B.1 foi aceita. A 04-B.2 implementou o [schema](../../prisma/schema.prisma) e [verificou a tipagem do Client](../DATABASE.md#schema-financeiro-da-04-b2). O SQL da seção 10 permanece uma proposta para a 04-B.4.
 
 Análise original de 17 de dezembro de 2026 em `06e5aba` · Revisão documental da 04-B.1 sobre `91dc34c` · Branch `feature/database`
 
@@ -12,7 +12,7 @@ Análise original de 17 de dezembro de 2026 em `06e5aba` · Revisão documental 
 
 **Decidido na 04-B.1** — os seis tipos financeiros pertencem a `User`. A chave primária inclui o proprietário e cada classificação referencia também o fluxo da categoria. A quitação individual é provisória. Ver as [decisões e seus limites](#27-decisões-da-04-b1).
 
-**PENDENTE** — teste real do DDL, cliente gerado, credenciais de migration, ensaio de concorrência, medição de espaço e regressão. A 04-C continua responsável pela equivalência de dados persistidos. A 05 decide identidade de acesso. As validações preliminares registradas aqui são históricas.
+**PENDENTE** — teste real do DDL, credenciais de migration, ensaio de concorrência, medição de espaço e regressão com banco. A 04-C continua responsável pela equivalência de dados persistidos. A 05 decide identidade de acesso. As validações preliminares registradas aqui são históricas.
 
 **Escopo** — a credencial operacional continua limitada à leitura. A 04-B.1 não autoriza provisionamento, implementação ou implantação.
 
@@ -160,7 +160,7 @@ Todos os campos são obrigatórios e sem valor implícito, salvo `?`, que indica
 
 ## 7. Diagrama ER
 
-Cada aresta de domínio inclui `userId` na FK. O diagrama resume chaves e campos de negócio. Atributos comuns de auditoria aparecem no dicionário e no schema.
+O diagrama reflete o schema da 04-B.2. Cada relação financeira inclui `userId`. As seis referências diretas a `User` e as dez entre registros financeiros usam `Restrict` na atualização e na exclusão. As duas referências a `Category` incluem o fluxo. As chaves e os índices ainda não foram criados no MySQL.
 
 ```mermaid
 erDiagram
@@ -249,12 +249,12 @@ erDiagram
 - Uma conta pode pagar muitos cartões, sustentar muitas metas e ser usada em muitos compromissos. Cada cartão, meta ou compromisso referencia uma conta obrigatória.
 - Cada papel de conta, cartão ou categoria no lançamento admite zero ou uma referência. No sentido inverso, o pai aceita muitos movimentos. A combinação depende do tipo.
 - Uma categoria classifica muitos lançamentos e compromissos. O fluxo é parte da referência e obrigatório em cada classificação.
-- Um compromisso admite zero ou uma quitação e cada lançamento quita no máximo um compromisso. A regra é provisória. Antes de admitir quitação em grupo, revisar a cardinalidade e a conciliação dos valores. A [validação da unicidade opcional](../DATABASE.md#prisma-e-quitação-individual) permanece pendente no Prisma e no MySQL.
+- Um compromisso admite zero ou uma quitação e cada lançamento quita no máximo um compromisso. A regra é provisória. Antes de admitir quitação em grupo, revisar a cardinalidade e a conciliação dos valores. A [validação da unicidade opcional](../DATABASE.md#prisma-e-quitação-individual) passou na geração e na tipagem. A execução no MySQL permanece pendente.
 - O modelo prevê 16 FKs. Seis diretas para o usuário e dez entre registros financeiros. As FKs que chegam a categorias incluem também o fluxo. Todas devem usar `RESTRICT` para exclusões e alterações de chaves referenciadas.
 
 ## 9. Schema Prisma integral proposto
 
-**VALIDADO quanto à sintaxe e às relações pela CLI do Prisma 7.10.1.** O comando `prisma validate --schema /dev/stdin` leu o bloco em um descritor anônimo em memória, com saída 0. Não houve arquivo de schema novo, geração de cliente nem DDL. Essa checagem não demonstra o comportamento das escritas, das consultas relacionais ou do MySQL.
+**Ensaio preliminar do planejamento.** O comando `prisma validate --schema /dev/stdin` leu o bloco em um descritor anônimo em memória, com saída 0. Não houve arquivo de schema novo, geração de cliente nem DDL. Essa checagem não demonstra o comportamento das escritas, das consultas relacionais ou do MySQL.
 
 ```prisma
 generator client {
@@ -441,7 +441,7 @@ model Goal {
 }
 ```
 
-A [referência de chaves compostas do Prisma](https://www.prisma.io/docs/orm/v7/prisma-client/special-fields-and-types/working-with-composite-ids-and-constraints) descreve o uso dos seletores compostos. Confirmar no Client gerado o seletor `userId_id`, os enums mapeados e a escrita de relações opcionais que compartilham `userId`. Uma operação aninhada de desconexão não pode tentar anular o proprietário.
+A [referência de chaves compostas do Prisma](https://www.prisma.io/docs/orm/v7/prisma-client/special-fields-and-types/working-with-composite-ids-and-constraints) descreve o uso dos seletores compostos. Na 04-B.2, o Client gerado expôs o seletor `userId_id`, os três enums e os dois sentidos da quitação opcional. Conferir no MySQL as escritas com `userId` compartilhado. Uma operação aninhada de desconexão não pode tentar anular o proprietário.
 
 ## 10. Constraints SQL complementares
 
@@ -749,7 +749,7 @@ A 04-C só inicia mediante nova aprovação. A sequência mantém os privilégio
 
 ## 24. Critérios de aceitação da 04-B
 
-- [ ] Sete modelos, três enums e nenhuma entidade especulativa ou credencial no domínio.
+- [x] Sete modelos, três enums e nenhuma entidade especulativa ou credencial no domínio.
 - [ ] Caminho de instalação, geração e build sem MySQL preservado. Sem atualização de dependências alheia ao escopo.
 - [ ] Uma migration reprodutível, checks ativos e inventário completo de índices e chaves comparado com a proposta aprovada.
 - [ ] Acesso a outro proprietário rejeitado nas dez relações de negócio. Sem confundir isso com teste de autorização de sessão, previsto para a 05.
@@ -774,14 +774,14 @@ O [DDL atômico do InnoDB](https://dev.mysql.com/doc/refman/8.4/en/atomic-ddl.ht
 
 | Estado    | Risco ou limite                                                                                                               | Próxima evidência                                                      |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| VALIDADO  | Sintaxe do rascunho na CLI e correspondência do cenário em memória                                                            | Verificar o Client e a unicidade opcional na 04-B.2                    |
+| VALIDADO  | Schema e tipos do Client 7.10.1, inclusive o seletor único de quitação com ID preenchido                                      | Testar a unicidade no MySQL e as escritas aninhadas                    |
 | ATENÇÃO   | Escopo de datas menor que o domínio, custo dos índices e limite de 48 caracteres                                              | Testar janelas e medir índices com carga                               |
 | ATENÇÃO   | Restrições de quitação inversa e de categoria, aderência das relações com `userId` compartilhado                              | Exercitar criações, atualizações e relações opcionais por Prisma e SQL |
 | ATENÇÃO   | Pagamento excedente produz leituras distintas de dívida e saldo de fatura                                                     | Teste de caracterização, sem resolver antecipadamente a 07             |
 | PENDENTE  | Autenticação a frio da CLI, privilégios mínimos, comportamento de checks e FKs, UTC no percurso real, consumo máximo de tmpfs | 04-B.3 a 04-B.5                                                        |
 | PENDENTE  | Prova de equivalência da fonte MySQL com o DTO, além da análise atual em memória                                              | 04-C                                                                   |
 | PENDENTE  | Autorização real por identidade, idempotência e clientes nativos                                                              | 05, 06 e trilha M                                                      |
-| CONCLUÍDA | Aceite documental da 04-B.1                                                                                                   | Implementação do schema na 04-B.2                                      |
+| CONCLUÍDA | Aceite da 04-B.1 e validação offline da 04-B.2                                                                                | Segurança das migrations na 04-B.3                                     |
 
 ## 27. Decisões da 04-B.1
 
@@ -791,6 +791,6 @@ O [DDL atômico do InnoDB](https://dev.mysql.com/doc/refman/8.4/en/atomic-ddl.ht
 4. **Forma das operações** — uma tabela com cinco formas de lançamento, categoria com fluxo validado por FK, checks complementares, centavos em `BIGINT` assinado limitados ao intervalo seguro e `RESTRICT` nas relações.
 5. **Quitação** — vínculo individual opcional nos dois sentidos, provisório. A data do lançamento determina a quitação no corte e pode diferir do vencimento.
 6. **Operação** — separação de credenciais e bancos lógicos de autoria, shadow e integração no serviço de testes. Privilégios mínimos e 25% do tmpfs livres no pico. Aprovação exclusivamente arquitetural. Qualquer implantação persistente depende de autorização específica.
-7. **Próximo passo** — a documentação foi aceita. A implementação do schema fica para a 04-B.2. Os [ensaios pendentes](../DATABASE.md#validações-pendentes-da-04-b) exigem as etapas correspondentes.
+7. **Próximo passo** — a 04-B.2 foi aceita no escopo offline. A 04-B.3 prepara a segurança das migrations. Os [ensaios pendentes](../DATABASE.md#validações-pendentes-da-04-b) exigem as etapas correspondentes.
 
 **Encerramento da análise em `06e5aba`** — o arquivo versionado de schema permanecia sem modelos. Nenhuma migration ou instrução DDL foi executada. Durante a análise, não houve geração de cliente, mudança de credenciais, instalação, seed, alteração da aplicação ou publicação. Na conferência final daquela etapa, `git status --short --branch` indicou a branch autorizada, sem alterações. `git diff HEAD --exit-code` e `git diff --cached --exit-code` não encontraram diferenças. Reconfirmar antes de qualquer futura implementação.

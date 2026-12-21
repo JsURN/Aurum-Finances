@@ -6,6 +6,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+### Etapa 04-B.2 — Schema financeiro do Prisma
+
+**Adicionado**
+
+- [Sete modelos e três enums](../prisma/schema.prisma) com UUIDv7, chaves compostas por proprietário, fluxo de categoria, quitação individual opcional e relações restritivas.
+- [Testes estruturais](../tests/unit/db/prisma-schema.test.ts) e [testes de tipos do Client](../tests/unit/db/prisma-client.types.ts) para seletores, relações, leitura e escrita.
+
+**Verificado**
+
+- O Prisma 7.10.1 validou o schema e gerou o Client sem credenciais ou servidor. O seletor único de quitação exige o ID do lançamento preenchido. [Collation, checks e integridade no MySQL](DATABASE.md#validações-pendentes-da-04-b) aguardam a migration e os ensaios posteriores.
+- `npm run check` com 499 testes unitários, build de produção e 160 testes de navegador aprovados. As duas auditorias do npm reportaram zero vulnerabilidades. As suítes de integração e operação com MySQL ficaram fora desta etapa.
+
 ### Etapa 04-B.1 — Contratos e decisões de modelagem financeira
 
 **Adicionado**

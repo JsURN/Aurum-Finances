@@ -12,7 +12,7 @@ Análise original de 17 de dezembro de 2026 em `06e5aba` · Revisão documental 
 
 **Decidido na 04-B.1** — os seis tipos financeiros pertencem a `User`. A chave primária inclui o proprietário e cada classificação referencia também o fluxo da categoria. A quitação individual é provisória. Ver as [decisões e seus limites](#27-decisões-da-04-b1).
 
-**PENDENTE** — teste real do DDL, credenciais de migration, ensaio de concorrência, medição de espaço e regressão com banco. A 04-C continua responsável pela equivalência de dados persistidos. A 05 decide identidade de acesso. As validações preliminares registradas aqui são históricas.
+**PENDENTE** — teste real do DDL, ensaio de concorrência, medição de espaço sob carga e regressão com banco. A 04-C continua responsável pela equivalência de dados persistidos. A 05 decide identidade de acesso. As validações preliminares registradas aqui são históricas.
 
 **Escopo** — a credencial operacional continua limitada à leitura. A 04-B.1 não autoriza provisionamento, implementação ou implantação.
 
@@ -772,16 +772,17 @@ O [DDL atômico do InnoDB](https://dev.mysql.com/doc/refman/8.4/en/atomic-ddl.ht
 
 ## 26. Riscos e limitações
 
-| Estado    | Risco ou limite                                                                                                               | Próxima evidência                                                      |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| VALIDADO  | Schema e tipos do Client 7.10.1, inclusive o seletor único de quitação com ID preenchido                                      | Testar a unicidade no MySQL e as escritas aninhadas                    |
-| ATENÇÃO   | Escopo de datas menor que o domínio, custo dos índices e limite de 48 caracteres                                              | Testar janelas e medir índices com carga                               |
-| ATENÇÃO   | Restrições de quitação inversa e de categoria, aderência das relações com `userId` compartilhado                              | Exercitar criações, atualizações e relações opcionais por Prisma e SQL |
-| ATENÇÃO   | Pagamento excedente produz leituras distintas de dívida e saldo de fatura                                                     | Teste de caracterização, sem resolver antecipadamente a 07             |
-| PENDENTE  | Autenticação a frio da CLI, privilégios mínimos, comportamento de checks e FKs, UTC no percurso real, consumo máximo de tmpfs | 04-B.3 a 04-B.5                                                        |
-| PENDENTE  | Prova de equivalência da fonte MySQL com o DTO, além da análise atual em memória                                              | 04-C                                                                   |
-| PENDENTE  | Autorização real por identidade, idempotência e clientes nativos                                                              | 05, 06 e trilha M                                                      |
-| CONCLUÍDA | Aceite da 04-B.1 e validação offline da 04-B.2                                                                                | Segurança das migrations na 04-B.3                                     |
+| Estado    | Risco ou limite                                                                                             | Próxima evidência                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| VALIDADO  | Schema e tipos do Client 7.10.1, inclusive o seletor único de quitação com ID preenchido                    | Testar a unicidade no MySQL e as escritas aninhadas                    |
+| ATENÇÃO   | Escopo de datas menor que o domínio, custo dos índices e limite de 48 caracteres                            | Testar janelas e medir índices com carga                               |
+| ATENÇÃO   | Restrições de quitação inversa e de categoria, aderência das relações com `userId` compartilhado            | Exercitar criações, atualizações e relações opcionais por Prisma e SQL |
+| ATENÇÃO   | Pagamento excedente produz leituras distintas de dívida e saldo de fatura                                   | Teste de caracterização, sem resolver antecipadamente a 07             |
+| VALIDADO  | [Leitura a frio da CLI, grants e isolamento](../DATABASE.md#segurança-das-migrations-na-04-b3)              | Reavaliar o transporte e o aviso de segurança antes de escritas        |
+| PENDENTE  | Permissões efetivas para migrations e fixtures, checks, FKs, UTC no percurso real e consumo máximo de tmpfs | 04-B.4 e 04-B.5                                                        |
+| PENDENTE  | Prova de equivalência da fonte MySQL com o DTO, além da análise atual em memória                            | 04-C                                                                   |
+| PENDENTE  | Autorização real por identidade, idempotência e clientes nativos                                            | 05, 06 e trilha M                                                      |
+| CONCLUÍDA | Aceite da 04-B.1 e validação offline da 04-B.2                                                              | Segurança das migrations na 04-B.3                                     |
 
 ## 27. Decisões da 04-B.1
 
@@ -791,6 +792,6 @@ O [DDL atômico do InnoDB](https://dev.mysql.com/doc/refman/8.4/en/atomic-ddl.ht
 4. **Forma das operações** — uma tabela com cinco formas de lançamento, categoria com fluxo validado por FK, checks complementares, centavos em `BIGINT` assinado limitados ao intervalo seguro e `RESTRICT` nas relações.
 5. **Quitação** — vínculo individual opcional nos dois sentidos, provisório. A data do lançamento determina a quitação no corte e pode diferir do vencimento.
 6. **Operação** — separação de credenciais e bancos lógicos de autoria, shadow e integração no serviço de testes. Privilégios mínimos e 25% do tmpfs livres no pico. Aprovação exclusivamente arquitetural. Qualquer implantação persistente depende de autorização específica.
-7. **Próximo passo** — a 04-B.2 foi aceita no escopo offline. A 04-B.3 prepara a segurança das migrations. Os [ensaios pendentes](../DATABASE.md#validações-pendentes-da-04-b) exigem as etapas correspondentes.
+7. **Próximo passo** — a 04-B.2 foi aceita no escopo offline. A 04-B.3 foi aprovada no escopo funcional. A 04-B.3.1 investiga os avisos de segurança das dependências. A execução de migrations ainda depende de validação e autorização. Os [ensaios pendentes](../DATABASE.md#validações-pendentes-da-04-b) exigem as etapas correspondentes.
 
 **Encerramento da análise em `06e5aba`** — o arquivo versionado de schema permanecia sem modelos. Nenhuma migration ou instrução DDL foi executada. Durante a análise, não houve geração de cliente, mudança de credenciais, instalação, seed, alteração da aplicação ou publicação. Na conferência final daquela etapa, `git status --short --branch` indicou a branch autorizada, sem alterações. `git diff HEAD --exit-code` e `git diff --cached --exit-code` não encontraram diferenças. Reconfirmar antes de qualquer futura implementação.

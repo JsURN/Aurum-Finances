@@ -85,6 +85,52 @@ Os 24 cenários agrupam verificações que podem compartilhar o mesmo teste. Os 
 | DB-23         | Unitário. A mensagem de configuração inválida omite URL e senha.                                                                                                                                                                                                                                                                               |
 | DB-24         | Operacional automatizado. A reimportação da fachada após recarga simulada preserva a instância.                                                                                                                                                                                                                                                |
 
+## Segurança das migrations na 04-B.3
+
+A entrega funcional da 04-B.3 foi aprovada. A 04-B.3.1 investiga a pendência das auditorias. O [ADR-021](ARCHITECTURE.md#adr-021--isolamento-das-migrations-e-prova-de-leitura) limita esta etapa ao provisionamento e às verificações de leitura. O schema continua sem migration, tabelas de domínio ou histórico. Não há comando de escrita do Prisma habilitado.
+
+### Identidades e privilégios
+
+| Conta                                 | Destino e finalidade                              | Privilégios atuais                                                               |
+| ------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `aurum_dev_app` e `aurum_dev_probe`   | `aurum_dev`, aplicação e saúde de desenvolvimento | `SELECT` conforme a 04-A. Serviço fora do ensaio                                 |
+| `aurum_test_app` e `aurum_test_probe` | `aurum_test`, aplicação e saúde de testes         | `SELECT` em contas distintas                                                     |
+| `aurum_author_ddl`                    | `aurum_author`, autoria                           | `SELECT, INSERT, CREATE, REFERENCES, INDEX, ALTER`                               |
+| `aurum_shadow_ddl`                    | `aurum_shadow`, reconstrução                      | Mesma lista da autoria e `DROP` apenas nesta base                                |
+| `aurum_test_deploy`                   | `aurum_test`, futura implantação                  | Mesma lista da autoria, sem `DROP` ou `UPDATE` geral                             |
+| `aurum_test_writer`                   | Futuras fixtures em `aurum_test`                  | Apenas `USAGE`. Ainda não pode selecionar nenhum dos bancos                      |
+| `root@localhost` do teste             | Socket administrativo interno                     | Conta preexistente usada exclusivamente no provisionamento e na conferência dele |
+
+Os grants dos papéis operacionais são locais ao banco, sem permissões globais, papéis herdados ou `GRANT OPTION`. `USAGE` representa ausência de privilégios. O [MySQL exige INSERT para ALTER TABLE](https://dev.mysql.com/doc/refman/8.4/en/privileges-provided.html). O [escape de sublinhados](https://dev.mysql.com/doc/refman/8.4/en/grant.html) nos grants de banco exige `partial_revokes=0`. As sondas usam `127.0.0.1` interno. As demais contas não administrativas usam o host MySQL `%` dentro da rede local isolada. Não publique essas portas externamente.
+
+### Inicialização e recuperação
+
+1. Use Linux com Node 24, Docker local, Compose e a imagem fixada. O ensaio foi validado com o motor `schema-engine-debian-openssl-3.0.x`. Antes de iniciar, confira `npm run db:status`, contexto, processos ativos, portas e montagens. Verifique o projeto `aurum-finances`, profile `test`, rede `test-net`, publicação `127.0.0.1:3307`, dados em tmpfs de 512 MiB e ausência de volume persistente no teste. Se houver divergência ou necessidade de recriar um serviço com dados, interrompa para revisão.
+2. Se parado, execute `npm run db:test:up`. A parada perde todo o tmpfs, inclusive usuários, bancos, chave RSA e histórico de conexões. O comando sincroniza apenas a chave pública renovada em uma instalação já configurada. Se o serviço permaneceu saudável, conserve-o. Não reinicie para obter outra prova a frio.
+3. Execute `npm run db:test:provision` com os bancos sem tabelas. O [provisionador](../scripts/db/provision.mjs) verifica o serviço antes da administração e revalida o UUID na sessão administrativa. Usa um pipe privado para as opções do cliente e entrada padrão para o SQL. Confere os logs geral e lento desativados e desativa o binlog só na própria sessão. Cria apenas bancos e contas ausentes. Uma repetição íntegra deve informar zero instruções de provisionamento.
+4. Execute `npm run db:migrate:check` **antes de autenticar os papéis pelo driver**. Para demonstrar autenticação a frio, registre as contagens zero de `performance_schema.accounts` na instância recém-provisionada e o plugin `caching_sha2_password`. O comando testa a CLI nas três contas antes das verificações adicionais pelo driver. Repetições em cache aquecido só confirmam conectividade e isolamento.
+5. Execute `npm run test:db:security` e `npm run test:integration`. Esses comandos não exigem desenvolvimento ativo. Não execute em paralelo com o provisionamento ou a primeira autenticação.
+
+Os arquivos locais `author`, `shadow`, `deploy` e `writer` ficam em `.local/db/test/` com modo 0600, diretório privado e criação exclusiva. Os segredos têm 32 bytes aleatórios independentes. Nenhuma variável nova precisa entrar em `.env.example`. Use um shell limpo, sem URLs herdadas, substituições do Docker ou Prisma, depuração nem perfil de produção. Não copie senhas para argumentos, relatórios ou logs.
+
+Se uma interrupção deixar arquivos incompletos, grants divergentes, conta bloqueada ou tabelas imprevistas, preserve o estado e revise o inventário. Restaure apenas o conjunto original a partir de cópia protegida e com autorização. Não improvise senhas, não conceda permissões adicionais e não descarte um serviço em execução. A retomada de tmpfs perdido usa a mesma sequência, sem operar sobre `mysql-dev`.
+
+### Limites do Prisma 7.10.1
+
+O [Prisma Config](https://www.prisma.io/docs/orm/v7/reference/prisma-config-reference#datasourceurl) recebe a URL e, somente para autoria, uma [shadow explícita](https://www.prisma.io/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/shadow-database). Em [db execute](https://www.prisma.io/docs/orm/v7/reference/prisma-cli-reference#db-execute), `--stdin` fornece o script. Com marcador fictício, a CLI instalada também colocou a URL de configuração em `--datasource` no processo filho. Carregar a URL privada do ambiente não evita essa exposição. Não foi encontrada uma opção pública equivalente para fornecer a senha ao motor por um canal separado.
+
+A configuração isolada só admite a chamada de diagnóstico, com endereços sem senha. A ponte restringe o método a `dbExecute`, aceita apenas `SELECT 1` e constrói internamente uma consulta fixa que exige identidade, destino e parâmetros de sessão corretos. O motor real recebe argumentos sem URL privada e a requisição JSON-RPC via stdin. Um socket Unix em diretório privado temporário encaminha a sessão pelo daemon ao loopback interno do contêiner verificado. O MySQL Shell da própria imagem confere a chave RSA apresentada na autenticação completa. O adapter é validado separadamente com chave fixada. A proteção da senha não fornece criptografia integral da sessão.
+
+A ponte depende do comportamento interno de `PRISMA_SCHEMA_ENGINE_BINARY`, do protocolo e do binário instalados. Não reutilizá-la como executor de migrations. Ao mudar versões, repetir o ensaio com marcadores fictícios e verificar o encerramento dos auxiliares. Se houver falha, interromper e revisar o transporte. Não habilitar recuperação irrestrita de chave ou TLS sem verificação. Para a 04-B.4, avaliar suporte oficial ou uma solução isolada e revisada para os comandos necessários, com validação dos destinos e permissões antes de qualquer escrita.
+
+### Evidências de 23/12/2026
+
+- Retomada do mesmo contêiner após parada, sem recriação. Seis instruções de provisionamento e zero na repetição. Três bancos sem tabelas. MySQL 8.4.13, InnoDB, `utf8mb4`, `utf8mb4_0900_ai_ci`, UTC efetivo e modo estrito. O driver MariaDB acrescentou `IGNORE_SPACE` à sessão. A [política](../scripts/db/migration-policy.mjs) compara a lista completa para cada cliente.
+- Autoria, shadow e implantação com zero conexões antes da prova e duas por conta após a CLI e o driver. Os três primeiros acessos foram pela CLI. Os cinco papéis externos passaram na inspeção de grants e nas 11 recusas de `USE` com erro 1044. A sonda foi conferida dentro do serviço. Desenvolvimento e produção foram simulados nas rejeições.
+- `df -kP /var/lib/mysql` registrou 213.452 KiB ocupados antes e depois do provisionamento. Após as suítes operacionais e a integração, 213.456 KiB ocupados e 310.832 KiB livres de 524.288 KiB. A reserva de 128 MiB foi atendida nas amostras. O pico com migration e carga continua pendente.
+- Validação, geração, build e 160 testes de navegador passaram com os dois bancos parados. `npm run check` passou com 511 testes unitários, incluindo 12 novos. Foram aprovados os quatro de integração e os oito [operacionais da 04-B.3](../tests/operations/migrations.test.ts). Os seis operacionais da 04-A permanecem históricos por dependerem de desenvolvimento ou reinicialização.
+- **Auditorias pendentes** — `npm audit` e `npm audit --omit=dev` retornaram código 1 e dois registros altos, em `mysql2@3.24.4` e no dependente `prisma@7.10.1`. O segundo comando também inclui Prisma pela relação de peer de `@prisma/client`. O [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9) aponta correção em 3.25.0. O modo `NO_BACKSLASH_ESCAPES` não estava ativo nos caminhos verificados. O adapter usa MariaDB. O risco na árvore instalada exige revisão separada e nova auditoria antes de liberar escritas. Nenhuma atualização foi aplicada.
+
 ## Diagnóstico e recuperação
 
 Confira `npm run db:status`, contexto Docker, disponibilidade das portas, permissões e espaço do tmpfs. Em caso de chave desatualizada, use o comando de inicialização do ambiente correspondente. Não habilite recuperação automática da chave pela conexão. Não compartilhe arquivos locais, URLs, dumps de ambiente ou logs sem revisão.
@@ -139,6 +185,6 @@ O [manual de CHECK](https://dev.mysql.com/doc/refman/8.4/en/create-table-check-c
 
 ### Isolamento e capacidade
 
-Na 04-B.3, comprovar a conexão a frio da CLI, a identidade de cada destino e os privilégios mínimos por papel, inclusive recusas de acesso cruzado. Preservar leitores operacionais e separar autores, operadores da shadow, implantadores e escritores de teste. Não usar administrador na aplicação ou na CLI. Os bancos lógicos de autoria, shadow e integração devem ficar separados em `mysql-test`. Só esse serviço descartável poderá receber escritas de ensaio. Proibir testes de escrita no volume de desenvolvimento e exigir aprovação específica para qualquer implantação persistente.
+A [prova de leitura da 04-B.3](#segurança-das-migrations-na-04-b3) cobre a autenticação e o isolamento atuais. Na 04-B.4, revisar o transporte, confirmar os privilégios exigidos pelo SQL e pelo histórico e restringir eventual `UPDATE` à tabela de migrations. Após validar as sete tabelas, aplicar e testar os grants de `writerGrants` para `SELECT, INSERT, UPDATE, DELETE` apenas nelas. Comprovar a recusa de DDL e de acesso ao histórico. Qualquer implantação persistente exige autorização específica.
 
 Medir o pico conjunto em `/var/lib/mysql` durante autoria, reconstrução da shadow, implantação, repetição e concorrência. A margem mínima aprovada é de 25% livres no pico, ou 128 MiB de 512 MiB, com uso máximo de 384 MiB. Se faltar espaço, interromper e rever o orçamento. A medição histórica da instalação vazia não comprova essa margem sob carga.

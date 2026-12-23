@@ -6,6 +6,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+### Etapa 04-B.3 — Segurança das migrations
+
+**Adicionado**
+
+- [Provisionamento de testes](DATABASE.md#segurança-das-migrations-na-04-b3) com três bancos lógicos, credenciais por finalidade e validação de serviço, privilégios e capacidade.
+- Prova de leitura da CLI isolada do fluxo offline, 12 testes unitários e oito operacionais. O [ADR-021](ARCHITECTURE.md#adr-021--isolamento-das-migrations-e-prova-de-leitura) registra o limite da verificação.
+
+**Segurança**
+
+- As auditorias de 23/12/2026 apontam [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9) na dependência transitiva `mysql2@3.24.4`. A aprovação funcional da 04-B.3 mantém a revisão de segurança pendente na 04-B.3.1. Versões e overrides preservados.
+
 ### Etapa 04-B.2 — Schema financeiro do Prisma
 
 **Adicionado**

@@ -2,7 +2,7 @@
 
 O Aurum Finances é uma plataforma de gestão financeira pessoal em português brasileiro. Hoje, o **Aurum Web** oferece um dashboard demonstrativo. O **Aurum Mobile** está no [planejamento](docs/PRODUCT.md#aurum-mobile), com prioridade para Android e publicação futura na Google Play Store. A meta é usar a mesma conta, os mesmos dados e as mesmas regras financeiras nos dois dispositivos.
 
-> 🚧 **Em desenvolvimento.** A versão estável é a **v0.3.0** (Fases 1 a 3). No ciclo da v0.4.0, a infraestrutura local (04-A) e a visão multiplataforma (04-A.7) estão concluídas. Os [contratos financeiros da 04-B.1](docs/ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira) já estão no [schema Prisma](prisma/schema.prisma) da 04-B.2. Ainda não há migration nem tabelas financeiras. Veja o [roadmap](docs/ROADMAP.md).
+> 🚧 **Em desenvolvimento.** A versão estável é a **v0.3.0** (Fases 1 a 3). No ciclo da v0.4.0, a infraestrutura local (04-A) e a visão multiplataforma (04-A.7) estão concluídas. Os [contratos financeiros da 04-B.1](docs/ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira) já estão no [schema Prisma](prisma/schema.prisma) da 04-B.2. A [04-B.3](docs/DATABASE.md#segurança-das-migrations-na-04-b3) isola as contas e verifica leituras da CLI no MySQL descartável. Ainda não há migration nem tabelas financeiras. Veja o [roadmap](docs/ROADMAP.md).
 
 ## O que já funciona (v0.3.0)
 
@@ -59,22 +59,25 @@ Acesse <http://localhost:3000> e use o botão **Acessar plataforma** para entrar
 
 ## Scripts
 
-| Script                                    | Descrição                                                       |
-| ----------------------------------------- | --------------------------------------------------------------- |
-| `npm run dev`                             | Servidor de desenvolvimento                                     |
-| `npm run build`                           | Build de produção                                               |
-| `npm run start`                           | Servidor de produção (após o build)                             |
-| `npm run lint` / `lint:fix`               | ESLint                                                          |
-| `npm run typecheck`                       | Gera os tipos de rota do Next e roda `tsc --noEmit`             |
-| `npm run format` / `format:check`         | Prettier                                                        |
-| `npm run test` / `test:watch`             | Testes unitários (Vitest)                                       |
-| `npm run test:browser`                    | Navegador (Playwright: Chromium + Firefox e WebKit)             |
-| `npm run check`                           | typecheck + lint + format:check + test                          |
-| `npm run db:up` / `db:down` / `db:status` | Iniciar e parar o desenvolvimento ou consultar os dois serviços |
-| `npm run db:test:up` / `db:test:down`     | Iniciar ou parar o banco descartável de testes                  |
-| `npm run db:generate` / `db:validate`     | Gerar o Prisma Client ou validar o schema                       |
-| `npm run db:check`                        | Verificar o MySQL de desenvolvimento                            |
-| `npm run test:integration`                | Executar a suíte exclusiva do banco de testes                   |
+| Script                                    | Descrição                                                        |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| `npm run dev`                             | Servidor de desenvolvimento                                      |
+| `npm run build`                           | Build de produção                                                |
+| `npm run start`                           | Servidor de produção (após o build)                              |
+| `npm run lint` / `lint:fix`               | ESLint                                                           |
+| `npm run typecheck`                       | Gera os tipos de rota do Next e roda `tsc --noEmit`              |
+| `npm run format` / `format:check`         | Prettier                                                         |
+| `npm run test` / `test:watch`             | Testes unitários (Vitest)                                        |
+| `npm run test:browser`                    | Navegador (Playwright: Chromium + Firefox e WebKit)              |
+| `npm run check`                           | typecheck + lint + format:check + test                           |
+| `npm run db:up` / `db:down` / `db:status` | Iniciar e parar o desenvolvimento ou consultar os dois serviços  |
+| `npm run db:test:up` / `db:test:down`     | Iniciar ou parar o banco descartável de testes                   |
+| `npm run db:test:provision`               | Provisionar bancos e contas no serviço descartável já verificado |
+| `npm run db:migrate:check`                | Provar leitura da CLI, identidade e isolamento sem migration     |
+| `npm run test:db:security`                | Validar as proteções da 04-B.3 em `mysql-test`                   |
+| `npm run db:generate` / `db:validate`     | Gerar o Prisma Client ou validar o schema                        |
+| `npm run db:check`                        | Verificar o MySQL de desenvolvimento                             |
+| `npm run test:integration`                | Executar a suíte exclusiva do banco de testes                    |
 
 ## Estrutura
 

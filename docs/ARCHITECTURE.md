@@ -520,6 +520,16 @@ Manter o isolamento do ADR-018. Separar credenciais operacionais, de migration e
 
 A [verificação do vínculo opcional](DATABASE.md#prisma-e-quitação-individual) cobre a tipagem. As [provas pendentes](DATABASE.md#validações-pendentes-da-04-b) incluem a unicidade efetiva, a coexistência de `CHECK` e FKs restritivas no MySQL, isolamento, concorrência e capacidade. Se o mecanismo proposto falhar, interromper a implantação e revisar a solução preservando as garantias do contrato.
 
+### ADR-021 — Isolamento das migrations e prova de leitura
+
+**Status** — entrega funcional aprovada na 04-B.3. A revisão de dependências segue na 04-B.3.1. A solução de transporte é provisória para Prisma 7.10.1 no Linux local. Revisar antes de qualquer migration e ao alterar a CLI, o motor, a imagem ou o driver.
+
+**Decisão** — preservar o fluxo offline e os leitores do ADR-018. No serviço descartável, separar autoria, reconstrução da shadow e implantação em três bancos com credenciais individuais. O escritor só receberá permissões por tabela após a revisão física. Conferir serviço, armazenamento, capacidade, UUID, banco, conta, sessão e grants. Um UUID comum não distingue os três destinos. O [guia operacional](DATABASE.md#segurança-das-migrations-na-04-b3) detalha o procedimento e os limites.
+
+**Motivo** — na versão instalada, a CLI serializa o datasource nos argumentos do processo filho. Ler a senha de uma variável na configuração ainda a exporia nessa etapa. O [arquivo isolado](../prisma.migrate.config.ts) usa endereços sem senha e só aceita o diagnóstico. A [ponte de leitura](../scripts/db/read-engine.mjs) entrega o segredo ao motor nativo por entrada padrão e restringe o SQL a uma consulta de identidade. A conta administrativa fica fora desse caminho.
+
+**Consequências** — o protocolo interno não oferece garantia de compatibilidade entre versões. O ensaio confirma autenticação para leitura. A autorização e o transporte para operações de histórico, autoria, replay e implantação continuam pendentes. Priorizar uma interface oficial que mantenha segredos fora dos argumentos quando disponível. A restrição dos scripts protege o fluxo do projeto e pressupõe usuário local, repositório e daemon confiáveis.
+
 ## Segurança (diretrizes)
 
 Estas diretrizes permanentes se aplicam a ambos os clientes. Até validar autenticação, isolamento e controles de segurança, usar exclusivamente dados fictícios e manter operações privadas indisponíveis publicamente.

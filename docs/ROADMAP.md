@@ -2,7 +2,7 @@
 
 Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
 
-**Situação atual** — Fase 4 em andamento no ciclo da v0.4.0. A versão estável continua em **v0.3.0**. A entrega funcional da 04-B.3 foi aprovada. A 04-B.3.1 investiga a pendência de segurança nas dependências. A trilha mobile aguarda autorização.
+**Situação atual** — Fase 4 em andamento no ciclo da v0.4.0. A versão estável continua em **v0.3.0**. A correção de segurança da 04-B.3.1 foi concluída. A execução de migrations aguarda validação do transporte e autorização. A trilha mobile aguarda autorização.
 
 ## Trilha principal
 
@@ -31,7 +31,7 @@ Legenda: ✅ concluída · 🚧 em andamento · ⏳ planejada
   - ✅ **04-B.1** — Decisões aprovadas e formalizadas no [ADR-020](ARCHITECTURE.md#adr-020--contratos-e-decisões-de-modelagem-financeira). [Matriz de correspondência](planning/04-B-DATABASE-MODELING.md#4-matriz-de-correspondência), cardinalidades e regras financeiras registradas.
   - ✅ **04-B.2** — [Schema Prisma](../prisma/schema.prisma) com sete modelos e três enums implementado. [Geração e tipagem](DATABASE.md#prisma-e-quitação-individual) verificadas sem conexão.
   - ✅ **04-B.3** — [Contas, bancos e diagnóstico da CLI](DATABASE.md#segurança-das-migrations-na-04-b3) implementados. Leituras a frio verificadas. A prova de leitura não habilita migrations.
-  - 🚧 **04-B.3.1** — Investigar os avisos de segurança de `mysql2`, as versões compatíveis do Prisma e o impacto no transporte de credenciais. A correção exige aprovação separada.
+  - ✅ **04-B.3.1** — [Correção do mysql2](ARCHITECTURE.md#adr-022--correção-transitiva-do-mysql2-no-prisma-studio) aplicada ao Prisma 7.10.1. Instalação limpa, auditorias e executor do Studio verificados.
   - ⏳ **04-B.4 a 04-B.6** — Revisar e reproduzir a migration, [comprovar a integridade no MySQL](DATABASE.md#validações-pendentes-da-04-b) e executar a regressão. Qualquer implantação persistente exige autorização específica.
 - ⏳ **04-C** — Seed fictício, consultas e testes de equivalência com o motor financeiro.
 - ⏳ **04-D** — Regressão, segurança, documentação e preparação da release.

@@ -87,7 +87,7 @@ Os 24 cenários agrupam verificações que podem compartilhar o mesmo teste. Os 
 
 ## Segurança das migrations na 04-B.3
 
-A entrega funcional da 04-B.3 foi aprovada. A 04-B.3.1 investiga a pendência das auditorias. O [ADR-021](ARCHITECTURE.md#adr-021--isolamento-das-migrations-e-prova-de-leitura) limita esta etapa ao provisionamento e às verificações de leitura. O schema continua sem migration, tabelas de domínio ou histórico. Não há comando de escrita do Prisma habilitado.
+A entrega funcional da 04-B.3 foi aprovada. O [ADR-022](ARCHITECTURE.md#adr-022--correção-transitiva-do-mysql2-no-prisma-studio) documenta a correção das auditorias na 04-B.3.1. O [ADR-021](ARCHITECTURE.md#adr-021--isolamento-das-migrations-e-prova-de-leitura) limita esta etapa ao provisionamento e às verificações de leitura. O schema continua sem migration, tabelas de domínio ou histórico. Não há comando de escrita do Prisma habilitado.
 
 ### Identidades e privilégios
 
@@ -129,7 +129,7 @@ A ponte depende do comportamento interno de `PRISMA_SCHEMA_ENGINE_BINARY`, do pr
 - Autoria, shadow e implantação com zero conexões antes da prova e duas por conta após a CLI e o driver. Os três primeiros acessos foram pela CLI. Os cinco papéis externos passaram na inspeção de grants e nas 11 recusas de `USE` com erro 1044. A sonda foi conferida dentro do serviço. Desenvolvimento e produção foram simulados nas rejeições.
 - `df -kP /var/lib/mysql` registrou 213.452 KiB ocupados antes e depois do provisionamento. Após as suítes operacionais e a integração, 213.456 KiB ocupados e 310.832 KiB livres de 524.288 KiB. A reserva de 128 MiB foi atendida nas amostras. O pico com migration e carga continua pendente.
 - Validação, geração, build e 160 testes de navegador passaram com os dois bancos parados. `npm run check` passou com 511 testes unitários, incluindo 12 novos. Foram aprovados os quatro de integração e os oito [operacionais da 04-B.3](../tests/operations/migrations.test.ts). Os seis operacionais da 04-A permanecem históricos por dependerem de desenvolvimento ou reinicialização.
-- **Auditorias pendentes** — `npm audit` e `npm audit --omit=dev` retornaram código 1 e dois registros altos, em `mysql2@3.24.4` e no dependente `prisma@7.10.1`. O segundo comando também inclui Prisma pela relação de peer de `@prisma/client`. O [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9) aponta correção em 3.25.0. O modo `NO_BACKSLASH_ESCAPES` não estava ativo nos caminhos verificados. O adapter usa MariaDB. O risco na árvore instalada exige revisão separada e nova auditoria antes de liberar escritas. Nenhuma atualização foi aplicada.
+- **Auditorias antes da 04-B.3.1** — `npm audit` e `npm audit --omit=dev` retornaram código 1 e dois registros altos, em `mysql2@3.24.4` e no dependente `prisma@7.10.1`. O segundo comando também inclui Prisma pela relação de peer de `@prisma/client`. O [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9) aponta correção em 3.25.0. O modo `NO_BACKSLASH_ESCAPES` não estava ativo nos caminhos verificados. O adapter usa MariaDB. A 04-B.3.1 corrigiu a dependência. A liberação de escritas continua sujeita à revisão do transporte e à autorização da fase correspondente.
 
 ## Diagnóstico e recuperação
 

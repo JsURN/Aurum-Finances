@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+### Etapa 04-B.3.1 — Correção de segurança do mysql2
+
+**Segurança**
+
+- Atualizado `mysql2` de 3.24.4 para 3.27.0 exclusivamente sob `prisma@7.10.1`. Removida a dependência transitiva `named-placeholders`. O [ADR-022](ARCHITECTURE.md#adr-022--correção-transitiva-do-mysql2-no-prisma-studio) registra os dez avisos, a validação do executor do Studio e o critério de remoção do override. As duas auditorias retornaram zero vulnerabilidades em 23/12/2026.
+
 ### Etapa 04-B.3 — Segurança das migrations
 
 **Adicionado**
@@ -15,7 +21,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 **Segurança**
 
-- As auditorias de 23/12/2026 apontam [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9) na dependência transitiva `mysql2@3.24.4`. A aprovação funcional da 04-B.3 mantém a revisão de segurança pendente na 04-B.3.1. Versões e overrides preservados.
+- As auditorias de 23/12/2026 apontam [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9) na dependência transitiva `mysql2@3.24.4`. A pendência identificada na 04-B.3 foi corrigida na 04-B.3.1.
 
 ### Etapa 04-B.2 — Schema financeiro do Prisma
 
